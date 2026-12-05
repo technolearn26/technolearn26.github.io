@@ -58,7 +58,7 @@ ${avatarHtml}
 <p class="text-xs" style="color:var(--text-muted)">منذ الانضمام</p>
 </div>
 </div>
-<span class="text-lg font-black text-amber-600">${orders.reduce((a,o)=>a+o.price,0).toLocaleString()} <span class="text-xs">${CURRENCY}</span></span>
+<span class="text-lg font-black text-amber-600">${orders.filter(o=>o.paid).reduce((a,o)=>a+o.price,0).toLocaleString()} <span class="text-xs">${CURRENCY}</span></span>
 </div>
 </div>
 
@@ -137,13 +137,12 @@ ${currentUser?.avatar?`<img src="${currentUser.avatar}" class="profile-avatar mx
 ${nameHint}
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">البريد الإلكتروني</label>
-<input type="email" id="editEmail" value="${currentUser?.email||''}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رقم الهاتف</label>
+<input type="tel" id="editPhone" value="${currentUser?.phone||''}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right font-mono" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رقم الهاتف</label>
-<input type="tel" value="${currentUser?.phone||''}" disabled class="w-full px-4 py-3 border rounded-xl text-right font-mono opacity-60" style="background:var(--bg-page);border-color:var(--border);color:var(--text-muted)">
-<p class="text-xs mt-1" style="color:var(--text-muted)">لا يمكن تغيير رقم الهاتف</p>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">البريد الإلكتروني</label>
+<input type="email" id="editEmail" value="${currentUser?.email||''}" disabled class="w-full px-4 py-3 border rounded-xl text-right opacity-60" style="background:var(--bg-page);border-color:var(--border);color:var(--text-muted)">
 </div>
 <button onclick="saveProfileChanges()" class="w-full text-white py-3 rounded-xl font-bold text-base transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ التغييرات</button>
 </div>
@@ -163,20 +162,26 @@ reader.readAsDataURL(input.files[0]);
 }
 }
 
-function saveProfileChanges(){
+async function saveProfileChanges(){
 const newName=document.getElementById('editName').value.trim();
-const newEmail=document.getElementById('editEmail').value.trim();
+const newPhone=document.getElementById('editPhone').value.trim();
 if(!newName){showToast('⚠️ الاسم لا يمكن أن يكون فارغاً');return;}
 if(!currentUser.nameEdited){
 currentUser.name=newName;
 currentUser.nameEdited=true;
 }
-currentUser.email=newEmail;
+currentUser.phone=newPhone;
+if(currentUser?.uid){
+await fbDb.collection('users').doc(currentUser.uid).update({
+name:currentUser.name,
+phone:currentUser.phone,
+nameEdited:currentUser.nameEdited
+}).catch(()=>{});
+}
 closeModal();
 navigateTo('profile');
 showToast('✅ تم حفظ التغييرات');
 }
-
 
 // ===================== SETTINGS =====================
 function showSettings(){
@@ -236,45 +241,7 @@ ${themes.map(t=>`
 </div>
 <input type="checkbox" checked class="w-5 h-5" style="accent-color:var(--primary)">
 </label>
-<label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(30,58,95,0.1)">
-<svg class="w-4 h-4" style="color:var(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
 </div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">عروض وخصومات</p>
-<p class="text-xs" style="color:var(--text-muted)">تنبيه بالعروض الجديدة</p>
-</div>
-</div>
-<input type="checkbox" class="w-5 h-5" style="accent-color:var(--primary)">
-</label>
-</div>
-</div>
-
-<div>
-<h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🔒 الخصوصية</h4>
-<div class="space-y-2">
-<label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(30,58,95,0.1)">
-<svg class="w-4 h-4" style="color:var(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-</div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">الظهور متصل</p>
-<p class="text-xs" style="color:var(--text-muted)">السماح للآخرين برؤية حالتك</p>
-</div>
-</div>
-<input type="checkbox" checked class="w-5 h-5" style="accent-color:var(--primary)">
-</label>
-</div>
-</div>
-
-<div>
-<h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🌐 اللغة</h4>
-<select class="w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
-<option value="ar" selected>العربية</option>
-<option value="en">English</option>
-</select>
 </div>
 
 <button onclick="closeModal();showToast('✅ تم حفظ الإعدادات');" class="w-full text-white py-3 rounded-xl font-bold text-base transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ الإعدادات</button>
@@ -291,40 +258,18 @@ modal.classList.remove('hidden');
 modal.classList.add('flex');
 document.getElementById('notifBadge').classList.add('hidden');
 
-body.innerHTML=`
-<div class="space-y-3">
-<div class="rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(16,185,129,0.05);border-color:rgba(16,185,129,0.15)">
-<div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(16,185,129,0.1)">
-<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-</div>
-<div class="flex-1">
-<p class="font-bold text-sm" style="color:var(--text-main)">تم اكتمال طلبك</p>
-<p class="text-xs mt-0.5" style="color:var(--text-muted)">طلب "بحث في الذكاء الاصطناعي" جاهز للتحميل</p>
-<p class="text-[10px] mt-1" style="color:var(--text-muted)">منذ ساعتين</p>
-</div>
-</div>
+body.innerHTML=orders.length===0
+?'<p class="text-sm text-center py-8" style="color:var(--text-muted)">لا توجد إشعارات جديدة</p>'
+:`<div class="space-y-3">${orders.slice(0,5).map(o=>`
 <div class="rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(59,130,246,0.05);border-color:rgba(59,130,246,0.15)">
 <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(59,130,246,0.1)">
 <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
 </div>
 <div class="flex-1">
-<p class="font-bold text-sm" style="color:var(--text-main)">تحديث حالة الطلب</p>
-<p class="text-xs mt-0.5" style="color:var(--text-muted)">مشروع تخرج هندسة برمجيات: تم الانتهاء من البحث</p>
-<p class="text-[10px] mt-1" style="color:var(--text-muted)">منذ 5 ساعات</p>
+<p class="font-bold text-sm" style="color:var(--text-main)">${o.title}</p>
+<p class="text-xs mt-0.5" style="color:var(--text-muted)">الحالة: ${o.status==='completed'?'مكتمل':o.status==='in_progress'?'قيد التنفيذ':'معلق'} (${o.progress}%)</p>
+<p class="text-[10px] mt-1" style="color:var(--text-muted)">${o.date}</p>
 </div>
 </div>
-<div class="rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.15)">
-<div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(245,158,11,0.1)">
-<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-</div>
-<div class="flex-1">
-<p class="font-bold text-sm" style="color:var(--text-main)">تذكير</p>
-<p class="text-xs mt-0.5" style="color:var(--text-muted)">يرجى مراجعة طلبك المعلق وتأكيد التفاصيل</p>
-<p class="text-[10px] mt-1" style="color:var(--text-muted)">منذ يوم</p>
-</div>
-</div>
-</div>
-`;
+`).join('')}</div>`;
 }
-
-
