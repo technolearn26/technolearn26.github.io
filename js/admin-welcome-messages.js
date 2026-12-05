@@ -1,4 +1,4 @@
-// ===================== ADMIN WELCOME MESSAGES =====================
+// ===================== ADMIN WELCOME MESSAGES (SYNCED WITH FIRESTORE) =====================
 function renderAdminWelcomeMessages(){
 const container=document.getElementById('adminWelcomeList');
 if(!container)return;
@@ -53,12 +53,13 @@ body.innerHTML=`
 `;
 }
 
-function addWelcomeMessage(){
+async function addWelcomeMessage(){
 const title=document.getElementById('newWelcomeTitle').value.trim();
 const content=document.getElementById('newWelcomeContent').value.trim();
 const active=document.getElementById('newWelcomeActive').checked;
 if(!title||!content){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
-welcomeMessages.push({id:welcomeMessages.length+1,title,content,active});
+welcomeMessages.push({id:Date.now(),title,content,active});
+await saveAppSettings();
 closeModal();
 renderAdminWelcomeMessages();
 showToast('✅ تم إضافة رسالة الترحيب');
@@ -87,25 +88,26 @@ body.innerHTML=`
 `;
 }
 
-function saveWelcomeEdit(index){
+async function saveWelcomeEdit(index){
 welcomeMessages[index].title=document.getElementById('editWelcomeTitle').value.trim();
 welcomeMessages[index].content=document.getElementById('editWelcomeContent').value.trim();
+await saveAppSettings();
 closeModal();
 renderAdminWelcomeMessages();
 showToast('✅ تم تحديث الرسالة');
 }
 
-function toggleWelcomeMessage(index){
+async function toggleWelcomeMessage(index){
 welcomeMessages[index].active=!welcomeMessages[index].active;
+await saveAppSettings();
 renderAdminWelcomeMessages();
 showToast(welcomeMessages[index].active?'✅ تم تفعيل الرسالة':'🚫 تم تعطيل الرسالة');
 }
 
-function deleteWelcomeMessage(index){
+async function deleteWelcomeMessage(index){
 if(!confirm('هل أنت متأكد من حذف هذه الرسالة؟'))return;
 welcomeMessages.splice(index,1);
+await saveAppSettings();
 renderAdminWelcomeMessages();
 showToast('🗑️ تم حذف الرسالة');
 }
-
-
