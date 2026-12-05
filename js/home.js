@@ -6,7 +6,6 @@ const avatarHtml=currentUser?.avatar
 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
 </div>`;
 
-// Ad carousel slides
 const adSlides=services.slice(0,4).map((s,i)=>`
 <div class="ad-carousel-slide relative">
 <img src="${s.image}" class="w-full h-40 object-cover" alt="${s.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -91,7 +90,7 @@ ${services.map(s=>`
 <span class="w-1.5 h-1.5 rounded-full" style="background:var(--primary)"></span>آخر الطلبات
 </h3>
 <div class="space-y-3 mb-6 fade-in" style="animation-delay:0.5s">
-${orders.slice(0,2).map(o=>renderOrderCard(o)).join('')}
+${orders.length===0?'<p class="text-xs text-center py-6 rounded-2xl border" style="background:var(--bg-card);border-color:var(--border);color:var(--text-muted)">لا توجد طلبات حتى الآن — ابدأ طلبك الأول الآن!</p>':orders.slice(0,2).map(o=>renderOrderCard(o)).join('')}
 </div>
 ${orders.length>2?`<button onclick="navigateTo('orders')" class="w-full text-center font-bold text-sm py-3 mb-6 rounded-xl transition-all hover:opacity-80" style="color:var(--primary)">عرض جميع الطلبات →</button>`:''}
 
@@ -266,28 +265,55 @@ body.innerHTML=`
 `;
 }
 
-function submitOrder(){
+async function submitOrder(){
 const title=document.getElementById('formTitle').value.trim();
 const details=document.getElementById('formDetails').value.trim();
 if(!title||!details){showToast('⚠️ الرجاء تعبئة جميع الحقول الإلزامية');return;}
 const pages=document.getElementById('formPages')?.value||'10';
+const deadline=document.getElementById('formDeadline')?.value||'';
 const price=selectedService.basePrice*parseInt(pages);
+const orderId='ORD-'+new Date().getFullYear()+'-'+String(Math.floor(1000+Math.random()*9000));
 const newOrder={
-id:'ORD-'+new Date().getFullYear()+'-'+String(orders.length+1).padStart(3,'0'),
-service:selectedService.id,title:title,status:'pending',progress:0,
-price:price,date:new Date().toISOString().split('T')[0],
+id:orderId,
+userId:currentUser?.uid||'',
+userName:currentUser?.name||'مستخدم',
+userPhone:currentUser?.phone||'',
+userEmail:currentUser?.email||'',
+service:selectedService.id,
+title:title,
+details:details,
+pages:parseInt(pages),
+deadline:deadline,
+status:'pending',
+progress:0,
+price:price,
+date:new Date().toISOString().split('T')[0],
+createdAt:Date.now(),
 steps:[
 {label:'استلام الطلب',done:true,time:new Date().toLocaleString('ar-SA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})},
-{label:'قيد تنفيذ ',done:false,time:null},
+{label:'تنفيذ البحث',done:false,time:null},
 {label:'المراجعة',done:false,time:null},
 {label:'التسليم',done:false,time:null}
 ],
-paid:false,downloadUrl:null
+paid:false,
+downloadUrl:null
 };
+
+try{
+showToast('🔄 جاري إرسال الطلب للإدارة...');
+await fbDb.collection('orders').doc(orderId).set(newOrder);
+if(currentUser?.uid){
+await fbDb.collection('users').doc(currentUser.uid).update({
+orders:firebase.firestore.FieldValue.increment(1)
+}).catch(()=>{});
+}
 orders.unshift(newOrder);
 closeModal();
-showToast('✅ تم إرسال طلبك بنجاح!');
+showToast('✅ تم إرسال طلبك للإدارة بنجاح!');
 document.getElementById('notifBadge').classList.remove('hidden');
-setTimeout(()=>{navigateTo('orders');},1000);
+setTimeout(()=>{navigateTo('orders');},800);
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر إرسال الطلب، تأكد من تحديث قواعد Firestore');
 }
-
+}
