@@ -1,6 +1,25 @@
 // ===================== AUTH WITH FIREBASE (USER + ADMIN) =====================
 const ADMIN_EMAIL = 'admin@techno.com'; // البريد الخاص بدخول الإدارة
 
+function enterUserApp(user, data = {}) {
+  currentUser = {
+    uid: user.uid,
+    name: data.name || user.displayName || 'مستخدم',
+    phone: data.phone || '',
+    email: user.email || data.email || '',
+    avatar: user.photoURL || null,
+    nameEdited: data.nameEdited || false
+  };
+  document.getElementById('splashScreen').style.display = 'none';
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('registerScreen').classList.add('hidden');
+  document.getElementById('otpScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('bottomNav').classList.remove('hidden');
+  loadSavedTheme();
+  navigateTo('home');
+}
+
 fbAuth.onAuthStateChanged(async (user) => {
   if (!user) return;
 
@@ -20,28 +39,14 @@ fbAuth.onAuthStateChanged(async (user) => {
 
   // دخول المستخدم العادي
   isAdmin = false;
+  let data = {};
   try {
     const doc = await fbDb.collection('users').doc(user.uid).get();
-    const data = doc.exists ? doc.data() : {};
-    currentUser = {
-      uid: user.uid,
-      name: data.name || user.displayName || 'مستخدم',
-      phone: data.phone || '',
-      email: user.email || data.email || '',
-      avatar: user.photoURL || null,
-      nameEdited: data.nameEdited || false
-    };
-    document.getElementById('splashScreen').style.display = 'none';
-    document.getElementById('authScreen').classList.add('hidden');
-    document.getElementById('registerScreen').classList.add('hidden');
-    document.getElementById('otpScreen').classList.add('hidden');
-    document.getElementById('mainApp').classList.remove('hidden');
-    document.getElementById('bottomNav').classList.remove('hidden');
-    loadSavedTheme();
-    navigateTo('home');
+    if (doc.exists) data = doc.data();
   } catch (err) {
-    console.error(err);
+    console.error('Firestore read error:', err);
   }
+  enterUserApp(user, data);
 });
 
 async function login() {
@@ -130,7 +135,7 @@ async function register() {
   try {
     showToast('🔄 جاري إنشاء الحساب...');
     const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
-    await fbDb.collection('users').doc(cred.user.uid).set({
+    const userData = {
       name,
       phone,
       email,
@@ -139,7 +144,13 @@ async function register() {
       totalSpent: 0,
       status: 'active',
       nameEdited: false
-    });
+    };
+    try {
+      await fbDb.collection('users').doc(cred.user.uid).set(userData);
+    } catch (dbErr) {
+      console.error('Firestore write error:', dbErr);
+    }
+    enterUserApp(cred.user, userData);
     showToast('🎉 تم إنشاء الحساب وتفعيله بنجاح!');
   } catch (err) {
     if (err.code === 'auth/email-already-in-use') {
