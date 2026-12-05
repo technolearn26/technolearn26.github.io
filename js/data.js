@@ -43,7 +43,14 @@ price:'يبدأ من 30,000 '+CURRENCY,basePrice:3000,features:['تلخيص ذك
 image:'https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=250&fit=crop'}
 ];
 
-// تبدأ فارغة وتُجلب مباشرة من Firestore
+let bannerEnabled = true;
+let bannerImages = [];
+let technoEnabled = true;
+let technoPages = [
+{id:'tp_1',title:'منصة TECHNO',image:'no.jpg',url:'https://technolearn26.github.io/'},
+{id:'tp_2',title:'قناة التليجرام',image:'no.jpg',url:'https://t.me/technolearn'}
+];
+
 let orders = [];
 let subscribers = [];
 
@@ -55,6 +62,41 @@ let welcomeMessages = [
 let isAdmin = false;
 let adCarouselIndex = 0;
 let adCarouselInterval = null;
+
+// ===================== APP SETTINGS SYNC (FIRESTORE) =====================
+async function loadAppSettings(){
+try{
+const doc=await fbDb.collection('settings').doc('app').get();
+if(doc.exists){
+const d=doc.data();
+if(Array.isArray(d.services)&&d.services.length>0)services=d.services;
+if(typeof d.bannerEnabled==='boolean')bannerEnabled=d.bannerEnabled;
+if(Array.isArray(d.bannerImages))bannerImages=d.bannerImages;
+if(typeof d.technoEnabled==='boolean')technoEnabled=d.technoEnabled;
+if(Array.isArray(d.technoPages))technoPages=d.technoPages;
+if(Array.isArray(d.welcomeMessages)&&d.welcomeMessages.length>0)welcomeMessages=d.welcomeMessages;
+}
+}catch(err){
+console.error('loadAppSettings error:',err);
+}
+}
+
+async function saveAppSettings(){
+try{
+await fbDb.collection('settings').doc('app').set({
+services,
+bannerEnabled,
+bannerImages,
+technoEnabled,
+technoPages,
+welcomeMessages,
+updatedAt:Date.now()
+});
+}catch(err){
+console.error('saveAppSettings error:',err);
+showToast('⚠️ تعذر حفظ الإعدادات، تحقق من قواعد Firestore');
+}
+}
 
 // ===================== INIT =====================
 setTimeout(()=>{
