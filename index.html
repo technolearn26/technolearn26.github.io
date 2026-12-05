@@ -1,157 +1,312 @@
-// ===================== AUTH WITH FIREBASE =====================
-fbAuth.onAuthStateChanged(async (user) => {
-  if (user && !isAdmin) {
-    try {
-      const doc = await fbDb.collection('users').doc(user.uid).get();
-      const data = doc.exists ? doc.data() : {};
-      currentUser = {
-        uid: user.uid,
-        name: data.name || user.displayName || 'مستخدم',
-        phone: data.phone || '',
-        email: user.email || data.email || '',
-        avatar: user.photoURL || null,
-        nameEdited: data.nameEdited || false
-      };
-      document.getElementById('splashScreen').style.display = 'none';
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('registerScreen').classList.add('hidden');
-      document.getElementById('otpScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('bottomNav').classList.remove('hidden');
-      loadSavedTheme();
-      navigateTo('home');
-    } catch (err) {
-      console.error(err);
-    }
-  }
-});
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TECHNOLEARN - منصة البحوث والمشاريع</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<base target="_blank">
+</head>
+<body class="min-h-screen" data-theme="calm-blue">
 
-async function login() {
-  const email = document.getElementById('authPhone').value.trim();
-  const password = document.getElementById('authPassword').value;
-  if (!email || !password) {
-    showToast('⚠️ الرجاء إدخال البريد الإلكتروني وكلمة المرور');
-    return;
-  }
-  try {
-    showToast('🔄 جاري تسجيل الدخول...');
-    await fbAuth.signInWithEmailAndPassword(email, password);
-    showToast('🎉 مرحباً بك في TECHNOLEARN!');
-  } catch (err) {
-    showToast('⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة');
-  }
-}
+<!-- SPLASH SCREEN -->
+<div id="splashScreen" class="splash fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-[100] flex flex-col items-center justify-center">
+<div class="text-center">
+<div class="logo-container mb-6">
+<svg class="logo-icon text-white" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#f59e0b"/><stop offset="100%" style="stop-color:#fbbf24"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="90" stroke="white" stroke-width="2" fill="none" opacity="0.3"/>
+  <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="white"/>
+  <path d="M125 65 L125 125 L145 125 L145 145 L105 145 L105 65 Z" fill="url(#logoGrad)"/>
+  <path d="M160 100 L180 100" stroke="white" stroke-width="2" opacity="0.6"/><circle cx="185" cy="100" r="4" fill="white" opacity="0.6"/>
+  <path d="M100 20 L100 5" stroke="white" stroke-width="2" opacity="0.6"/><circle cx="100" cy="3" r="4" fill="white" opacity="0.6"/>
+  <path d="M40 100 L20 100" stroke="white" stroke-width="2" opacity="0.6"/><circle cx="15" cy="100" r="4" fill="white" opacity="0.6"/>
+  <path d="M130 50 Q145 35 160 50 Q170 60 160 75" stroke="url(#logoGrad)" stroke-width="2" fill="none"/>
+  <circle cx="160" cy="50" r="3" fill="url(#logoGrad)"/><circle cx="160" cy="75" r="3" fill="url(#logoGrad)"/>
+</svg>
+</div>
+<h1 class="text-4xl font-black text-white tracking-wider mb-2">TECHNOLEARN</h1>
+<p class="text-blue-200 text-sm font-medium tracking-wide">منصة البحوث والمشاريع الأكاديمية</p>
+<div class="mt-8 flex items-center justify-center gap-1">
+<div class="w-2 h-2 bg-white/60 rounded-full animate-bounce" style="animation-delay:0s"></div>
+<div class="w-2 h-2 bg-white/60 rounded-full animate-bounce" style="animation-delay:0.2s"></div>
+<div class="w-2 h-2 bg-white/60 rounded-full animate-bounce" style="animation-delay:0.4s"></div>
+</div>
+</div>
+</div>
 
-async function socialLogin(providerName) {
-  if (providerName !== 'google') {
-    showToast('⚠️ يرجى استخدام Google أو البريد الإلكتروني حالياً');
-    return;
-  }
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const res = await fbAuth.signInWithPopup(provider);
-    const user = res.user;
-    const userRef = fbDb.collection('users').doc(user.uid);
-    const snap = await userRef.get();
-    if (!snap.exists) {
-      await userRef.set({
-        name: user.displayName || 'مستخدم Google',
-        phone: '',
-        email: user.email || '',
-        joinDate: new Date().toISOString().split('T')[0],
-        orders: 0,
-        totalSpent: 0,
-        status: 'active',
-        nameEdited: false
-      });
-    }
-    showToast('🎉 تم تسجيل الدخول عبر Google بنجاح!');
-  } catch (err) {
-    showToast('⚠️ تعذر تسجيل الدخول عبر Google');
-  }
-}
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex items-center justify-center p-4">
+<div class="w-full max-w-sm">
+<div class="text-center mb-8">
+<div class="logo-container mb-4">
+<svg class="w-16 h-16 text-amber-400" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="logoGrad2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#fbbf24"/><stop offset="100%" style="stop-color:#f59e0b"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
+  <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="currentColor"/>
+  <path d="M125 65 L125 125 L145 125 L145 145 L105 145 L105 65 Z" fill="url(#logoGrad2)"/>
+</svg>
+</div>
+<h2 class="text-2xl font-black text-white mb-1">TECHNOLEARN</h2>
+<p class="text-blue-200/70 text-sm">تسجيل الدخول إلى حسابك</p>
+</div>
+<div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/10 shadow-2xl">
+<div class="space-y-4">
+<div>
+<label class="block text-white/80 text-sm font-medium mb-2">البريد الإلكتروني</label>
+<input type="email" id="authPhone" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="email@example.com">
+</div>
+<div>
+<label class="block text-white/80 text-sm font-medium mb-2">كلمة المرور</label>
+<input type="password" id="authPassword" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="••••••••">
+</div>
+<button onclick="login()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98] mt-2">تسجيل الدخول</button>
+</div>
+<div class="mt-6 text-center">
+<p class="text-white/50 text-sm mb-3">أو سجل الدخول باستخدام</p>
+<div class="flex items-center justify-center gap-3 mb-4">
+<button onclick="socialLogin('google')" class="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all border border-white/10">
+<svg class="w-6 h-6" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.04c1.74 0 3.29.6 4.52 1.77l3.37-3.37C17.95 1.18 15.24 0 12 0 7.31 0 3.23 2.7 1.27 6.64l3.92 3.04C6.15 6.97 8.84 5.04 12 5.04z"/><path fill="#4285F4" d="M23.5 12.23c0-.82-.07-1.61-.2-2.36H12v4.47h6.45c-.28 1.48-1.08 2.73-2.3 3.57l3.73 2.9c2.18-2.01 3.43-4.97 3.43-8.48z"/><path fill="#FBBC05" d="M5.19 14.68L1.27 17.73C3.23 21.65 7.31 24.27 12 24.27c3.24 0 5.95-1.18 7.93-3.21l-3.73-2.9c-1.08.72-2.46 1.15-4.2 1.15-3.16 0-5.85-1.93-6.81-4.63z"/><path fill="#34A853" d="M5.19 9.32c-.48 1.43-.76 2.95-.76 4.54s.28 3.11.76 4.54l3.92-3.04c-.24-.72-.38-1.49-.38-2.29 0-.8.14-1.57.38-2.29L5.19 9.32z"/></svg>
+</button>
+<button onclick="socialLogin('facebook')" class="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all border border-white/10">
+<svg class="w-6 h-6 text-blue-400" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+</button>
+<button onclick="socialLogin('apple')" class="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-all border border-white/10">
+<svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.21-1.98 1.07-3.11-1.05.05-2.31.7-3.06 1.53-.67.74-1.26 1.93-1.11 3.07 1.19.09 2.41-.6 3.1-1.49z"/></svg>
+</button>
+</div>
+<p class="text-white/50 text-sm">ليس لديك حساب؟ <button onclick="showRegister()" class="text-amber-300 hover:text-amber-200 font-bold">سجل الآن</button></p>
+</div>
+</div>
+</div>
+<!-- Admin Login Button -->
+<button onclick="showAdminLogin()" class="fixed top-4 left-4 bg-white/10 backdrop-blur text-white/60 px-4 py-2 rounded-xl text-xs font-medium hover:bg-white/20 transition-all border border-white/10">🔐 دخول الإدارة</button>
 
-function showRegister() {
-  document.getElementById('authScreen').classList.add('hidden');
-  document.getElementById('registerScreen').classList.remove('hidden');
-}
+<!-- Social Media Links - Floating -->
+<div class="fixed left-4 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2">
+<a href="https://facebook.com/technolearn" target="_blank" class="social-link w-10 h-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center border border-white/10 hover:bg-blue-600/80">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+</a>
+<a href="https://instagram.com/technolearn" target="_blank" class="social-link w-10 h-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center border border-white/10 hover:bg-pink-600/80">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+</a>
+<a href="https://twitter.com/technolearn" target="_blank" class="social-link w-10 h-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center border border-white/10 hover:bg-sky-500/80">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+</a>
+<a href="https://t.me/technolearn" target="_blank" class="social-link w-10 h-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center border border-white/10 hover:bg-sky-400/80">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+</a>
+<a href="https://wa.me/9647701234567" target="_blank" class="social-link w-10 h-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center border border-white/10 hover:bg-green-500/80">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.06 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+</div>
+</div>
 
-function showLogin() {
-  document.getElementById('registerScreen').classList.add('hidden');
-  document.getElementById('authScreen').classList.remove('hidden');
-}
+<!-- REGISTER SCREEN -->
+<div id="registerScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex items-center justify-center p-4 overflow-y-auto">
+<div class="w-full max-w-sm py-8">
+<div class="text-center mb-6">
+<div class="logo-container mb-4">
+<svg class="w-12 h-12 text-amber-400" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="logoGrad3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#fbbf24"/><stop offset="100%" style="stop-color:#f59e0b"/></linearGradient></defs>
+  <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
+  <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="currentColor"/>
+  <path d="M125 65 L125 125 L145 125 L145 145 L105 145 L105 65 Z" fill="url(#logoGrad3)"/>
+</svg>
+</div>
+<h2 class="text-2xl font-black text-white mb-1">إنشاء حساب جديد</h2>
+<p class="text-blue-200/70 text-sm">انضم إلى TECHNOLEARN الآن</p>
+</div>
+<div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/10 shadow-2xl">
+<div class="space-y-3">
+<div>
+<label class="block text-white/80 text-sm font-medium mb-1">الاسم الكامل</label>
+<input type="text" id="regName" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="أحمد محمد">
+</div>
+<div>
+<label class="block text-white/80 text-sm font-medium mb-1">رقم الهاتف</label>
+<input type="tel" id="regPhone" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="07xxxxxxxx">
+</div>
+<div>
+<label class="block text-white/80 text-sm font-medium mb-1">البريد الإلكتروني</label>
+<input type="email" id="regEmail" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="email@example.com">
+</div>
+<div>
+<label class="block text-white/80 text-sm font-medium mb-1">كلمة المرور</label>
+<input type="password" id="regPassword" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="••••••••">
+</div>
+<div>
+<label class="block text-white/80 text-sm font-medium mb-1">تأكيد كلمة المرور</label>
+<input type="password" id="regConfirmPassword" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="••••••••">
+</div>
+<button onclick="register()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98] mt-2">إنشاء الحساب</button>
+</div>
+<div class="mt-4 text-center">
+<button onclick="showLogin()" class="text-amber-300 hover:text-amber-200 text-sm font-medium">← لدي حساب بالفعل</button>
+</div>
+</div>
+</div>
+</div>
 
-async function register() {
-  const name = document.getElementById('regName').value.trim();
-  const phone = document.getElementById('regPhone').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
-  const password = document.getElementById('regPassword').value;
-  const confirmPassword = document.getElementById('regConfirmPassword').value;
+<!-- OTP VERIFICATION SCREEN -->
+<div id="otpScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex items-center justify-center p-4">
+<div class="w-full max-w-sm">
+<div class="text-center mb-6">
+<div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/20">
+<svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+</svg>
+</div>
+<h2 class="text-xl font-black text-white mb-1">تأكيد رقم الهاتف</h2>
+<p class="text-blue-200/70 text-sm">تم إرسال رمز التحقق إلى واتساب</p>
+<p class="text-amber-300 text-sm font-bold mt-2" id="otpPhoneDisplay">07xxxxxxxx</p>
+</div>
+<div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/10 shadow-2xl">
+<div class="flex justify-center gap-2 mb-6">
+<input type="text" maxlength="1" class="otp-input bg-white/10 text-white" oninput="moveOtp(this, 0)" onkeydown="moveOtpBack(event, 0)">
+<input type="text" maxlength="1" class="otp-input bg-white/10 text-white" oninput="moveOtp(this, 1)" onkeydown="moveOtpBack(event, 1)">
+<input type="text" maxlength="1" class="otp-input bg-white/10 text-white" oninput="moveOtp(this, 2)" onkeydown="moveOtpBack(event, 2)">
+<input type="text" maxlength="1" class="otp-input bg-white/10 text-white" oninput="moveOtp(this, 3)" onkeydown="moveOtpBack(event, 3)">
+</div>
+<button onclick="verifyOtp()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg">تأكيد</button>
+<div class="mt-4 text-center">
+<button onclick="resendOtp()" class="text-amber-300 hover:text-amber-200 text-sm font-medium">إعادة إرسال الرمز</button>
+</div>
+</div>
+</div>
+</div>
 
-  if (!name || !phone || !email || !password || !confirmPassword) {
-    showToast('⚠️ الرجاء تعبئة جميع الحقول بما فيها البريد الإلكتروني');
-    return;
-  }
-  if (password !== confirmPassword) {
-    showToast('⚠️ كلمات المرور غير متطابقة');
-    return;
-  }
-  if (password.length < 6) {
-    showToast('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل');
-    return;
-  }
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden pb-24">
+<!-- Top Bar -->
+<div class="sticky top-0 z-40 shadow-lg" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);">
+<div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+<svg class="w-6 h-6 text-white" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="white"/>
+  <path d="M125 65 L125 125 L145 125 L145 145 L105 145 L105 65 Z" fill="#fbbf24"/>
+</svg>
+</div>
+<div>
+<h1 class="text-sm font-bold text-white">TECHNOLEARN</h1>
+<p class="text-[10px] text-blue-100 opacity-80">منصة البحوث والمشاريع</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button onclick="showNotifications()" class="relative w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+</svg>
+<span id="notifBadge" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-[10px] font-bold flex items-center justify-center notif-dot hidden">2</span>
+</button>
+<button onclick="logout()" class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+</svg>
+</button>
+</div>
+</div>
+</div>
 
-  try {
-    showToast('🔄 جاري إنشاء الحساب...');
-    const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
-    await fbDb.collection('users').doc(cred.user.uid).set({
-      name,
-      phone,
-      email,
-      joinDate: new Date().toISOString().split('T')[0],
-      orders: 0,
-      totalSpent: 0,
-      status: 'active',
-      nameEdited: false
-    });
-    showToast('🎉 تم إنشاء الحساب وتفعيله بنجاح!');
-  } catch (err) {
-    if (err.code === 'auth/email-already-in-use') {
-      showToast('⚠️ هذا البريد الإلكتروني مسجل مسبقاً');
-    } else {
-      showToast('⚠️ تعذر إنشاء الحساب، تأكد من صحة البريد الإلكتروني');
-    }
-  }
-}
+<!-- Content Container -->
+<div id="appContent" class="max-w-lg mx-auto px-4 pt-4"></div>
+</div>
 
-// ===================== OTP (FALLBACK) =====================
-function moveOtp(el, index) {
-  if (el.value.length === 1) {
-    const inputs = document.querySelectorAll('.otp-input');
-    if (index < inputs.length - 1) inputs[index + 1].focus();
-  }
-}
+<!-- BOTTOM NAVIGATION -->
+<div id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] z-40">
+<div class="max-w-lg mx-auto flex items-center justify-around py-2 px-2">
+<button onclick="navigateTo('home')" id="nav-home" class="nav-item active flex flex-col items-center gap-1 py-2 px-4 text-slate-400 hover:text-[var(--primary)] transition-all">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+</svg>
+<span class="text-[10px] font-bold">الرئيسية</span>
+</button>
+<button onclick="navigateTo('orders')" id="nav-orders" class="nav-item flex flex-col items-center gap-1 py-2 px-4 text-slate-400 hover:text-[var(--primary)] transition-all">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+</svg>
+<span class="text-[10px] font-bold">طلباتي</span>
+</button>
+<button onclick="navigateTo('newOrder')" id="nav-new" class="nav-item flex flex-col items-center gap-1 py-2 px-4 text-slate-400 hover:text-[var(--primary)] transition-all relative">
+<div class="w-12 h-12 bg-gradient-to-br from-[var(--primary)] to-[var(--primary-light)] rounded-full flex items-center justify-center -mt-6 shadow-lg" style="box-shadow: 0 4px 15px rgba(30,58,95,0.3);">
+<svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+</svg>
+</div>
+<span class="text-[10px] font-bold mt-1">طلب جديد</span>
+</button>
+<button onclick="navigateTo('chat')" id="nav-chat" class="nav-item flex flex-col items-center gap-1 py-2 px-4 text-slate-400 hover:text-[var(--primary)] transition-all">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+</svg>
+<span class="text-[10px] font-bold">الدعم</span>
+</button>
+<button onclick="navigateTo('profile')" id="nav-profile" class="nav-item flex flex-col items-center gap-1 py-2 px-4 text-slate-400 hover:text-[var(--primary)] transition-all">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+</svg>
+<span class="text-[10px] font-bold">حسابي</span>
+</button>
+</div>
+</div>
 
-function moveOtpBack(e, index) {
-  if (e.key === 'Backspace' && !e.target.value) {
-    const inputs = document.querySelectorAll('.otp-input');
-    if (index > 0) inputs[index - 1].focus();
-  }
-}
+<!-- MODALS -->
+<div id="modalOverlay" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeModal()">
+<div id="modalContent" class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto slide-up">
+<div id="modalHeader" class="sticky top-0 bg-white rounded-t-3xl p-4 border-b border-slate-100 flex items-center justify-between z-10">
+<h3 id="modalTitle" class="text-lg font-bold text-slate-800">عنوان</h3>
+<button onclick="closeModal()" class="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-all">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+</svg>
+</button>
+</div>
+<div id="modalBody" class="p-5"></div>
+</div>
+</div>
 
-function verifyOtp() {
-  showToast('✅ تم التحقق');
-}
+<!-- TOAST -->
+<div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-2xl z-[70] flex items-center gap-3 transform -translate-y-20 opacity-0">
+<span id="toastIcon">✅</span>
+<span id="toastMsg" class="font-medium text-sm">تم بنجاح!</span>
+</div>
 
-function resendOtp() {
-  showToast('📱 تم إعادة إرسال الرمز');
-}
+<!-- ===== Firebase SDK ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "ضع_API_KEY_هنا",
+  authDomain: "ضع_AUTH_DOMAIN_هنا",
+  projectId: "ضع_PROJECT_ID_هنا",
+  storageBucket: "ضع_STORAGE_BUCKET_هنا",
+  messagingSenderId: "ضع_SENDER_ID_هنا",
+  appId: "ضع_APP_ID_هنا"
+};
+firebase.initializeApp(firebaseConfig);
+const fbAuth = firebase.auth();
+const fbDb = firebase.firestore();
+</script>
 
-async function logout() {
-  await fbAuth.signOut();
-  currentUser = null;
-  document.getElementById('mainApp').classList.add('hidden');
-  document.getElementById('bottomNav').classList.add('hidden');
-  document.getElementById('authScreen').classList.remove('hidden');
-  stopAdCarousel();
-}
+<!-- ===== ملفات الجافاسكربت: الترتيب مهم لأنها تتشارك نفس الـ global scope ===== -->
+<script src="js/data.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/home.js"></script>
+<script src="js/orders.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/admin-login.js"></script>
+<script src="js/admin-dashboard.js"></script>
+<script src="js/admin-subscribers.js"></script>
+<script src="js/admin-welcome-messages.js"></script>
+<script src="js/admin-services.js"></script>
+<script src="js/admin-orders.js"></script>
+</body>
+</html>
