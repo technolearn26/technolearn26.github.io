@@ -1,7 +1,38 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN + EMAIL VERIFICATION) =====================
+// ===================== AUTH WITH FIREBASE (USER + ADMIN + FIRESTORE SYNC) =====================
 const ADMIN_EMAIL = 'admin@techno.com'; // البريد الخاص بدخول الإدارة
 
-function enterUserApp(user, data = {}) {
+async function loadUserOrders(uid) {
+  try {
+    const snap = await fbDb.collection('orders').where('userId', '==', uid).get();
+    orders = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (err) {
+    console.error('Error loading user orders:', err);
+    orders = [];
+  }
+}
+
+async function loadAdminData() {
+  try {
+    const [ordersSnap, usersSnap] = await Promise.all([
+      fbDb.collection('orders').get(),
+      fbDb.collection('users').get()
+    ]);
+    orders = ordersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+    orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    subscribers = usersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+  } catch (err) {
+    console.error('Error loading admin data:', err);
+  }
+}
+
+async function enterUserApp(user, data = {}) {
+  if (data.status === 'inactive') {
+    showToast('🚫 تم تعليق حسابك، تواصل مع الإدارة');
+    await fbAuth.signOut();
+    return;
+  }
   currentUser = {
     uid: user.uid,
     name: data.name || user.displayName || 'مستخدم',
@@ -10,6 +41,7 @@ function enterUserApp(user, data = {}) {
     avatar: user.photoURL || null,
     nameEdited: data.nameEdited || false
   };
+  await loadUserOrders(user.uid);
   document.getElementById('splashScreen').style.display = 'none';
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('registerScreen').classList.add('hidden');
@@ -68,7 +100,7 @@ async function checkEmailVerification() {
         const doc = await fbDb.collection('users').doc(updatedUser.uid).get();
         if (doc.exists) data = doc.data();
       } catch (e) {}
-      enterUserApp(updatedUser, data);
+      await enterUserApp(updatedUser, data);
       showToast('🎉 تم تفعيل حسابك بنجاح!');
     } else {
       showToast('⚠️ لم يتم التفعيل بعد، افتح رابط التفعيل في بريدك أولاً');
@@ -99,6 +131,7 @@ fbAuth.onAuthStateChanged(async (user) => {
   // التحقق إذا كان الحساب المسجل هو حساب الإدارة
   if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
     isAdmin = true;
+    await loadAdminData();
     document.getElementById('splashScreen').style.display = 'none';
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('registerScreen').classList.add('hidden');
@@ -124,7 +157,7 @@ fbAuth.onAuthStateChanged(async (user) => {
   } catch (err) {
     console.error('Firestore read error:', err);
   }
-  enterUserApp(user, data);
+  await enterUserApp(user, data);
 });
 
 async function login() {
@@ -251,6 +284,8 @@ async function logout() {
   await fbAuth.signOut();
   isAdmin = false;
   currentUser = null;
+  orders = [];
+  subscribers = [];
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
   document.getElementById('otpScreen').classList.add('hidden');
