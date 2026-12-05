@@ -43,27 +43,15 @@ price:'يبدأ من 30,000 '+CURRENCY,basePrice:3000,features:['تلخيص ذك
 image:'https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=250&fit=crop'}
 ];
 
-let orders = [
-{id:'ORD-2026-001',service:'research',title:'بحث في الذكاء الاصطناعي',status:'completed',progress:100,price:130000,date:'2026-07-01',
-steps:[{label:'استلام الطلب',done:true,time:'01/07 09:00'},{label:'تنفيذ البحث',done:true,time:'03/07 14:30'},{label:'المراجعة',done:true,time:'05/07 11:00'},{label:'التسليم',done:true,time:'06/07 16:00'}],
-paid:true,downloadUrl:'#'},
-{id:'ORD-2026-002',service:'graduation',title:'مشروع تخرج هندسة برمجيات',status:'in_progress',progress:60,price:295000,date:'2026-07-08',
-steps:[{label:'استلام الطلب',done:true,time:'08/07 10:00'},{label:'تنفيذ البحث',done:true,time:'09/07 15:00'},{label:'المراجعة',done:false,time:null},{label:'التسليم',done:false,time:null}],
-paid:false,downloadUrl:null}
-];
-
-let subscribers = [
-{id:1,name:'أحمد محمد',phone:'07701234567',email:'ahmed@example.com',joinDate:'2026-01-15',orders:3,totalSpent:425000,status:'active'},
-{id:2,name:'سارة عبدالله',phone:'07711223344',email:'sara@example.com',joinDate:'2026-02-20',orders:1,totalSpent:75000,status:'active'},
-{id:3,name:'محمد علي',phone:'07755667788',email:'mohammed@example.com',joinDate:'2026-03-10',orders:0,totalSpent:0,status:'inactive'}
-];
+// تبدأ فارغة وتُجلب مباشرة من Firestore
+let orders = [];
+let subscribers = [];
 
 let welcomeMessages = [
 {id:1,title:'ترحيب عام',content:'مرحباً بك في TECHNOLEARN! 🎉 نحن سعداء بانضمامك إلينا. نحن هنا لمساعدتك في إنجاز بحوثك ومشاريعك بأعلى جودة.',active:true},
 {id:2,title:'عرض خاص',content:'أهلاً بك! استخدم كود WELCOME10 واحصل على خصم 10% على أول طلب لك! 🎁',active:false}
 ];
 
-const adminCredentials = {username:'admin',password:'admin123'};
 let isAdmin = false;
 let adCarouselIndex = 0;
 let adCarouselInterval = null;
