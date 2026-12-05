@@ -1,4 +1,4 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN) =====================
+// ===================== AUTH WITH FIREBASE (USER + ADMIN + EMAIL VERIFICATION) =====================
 const ADMIN_EMAIL = 'admin@techno.com'; // البريد الخاص بدخول الإدارة
 
 function enterUserApp(user, data = {}) {
@@ -20,6 +20,79 @@ function enterUserApp(user, data = {}) {
   navigateTo('home');
 }
 
+function showEmailVerificationScreen(email) {
+  document.getElementById('splashScreen').style.display = 'none';
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('registerScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('bottomNav').classList.add('hidden');
+
+  const otpScreen = document.getElementById('otpScreen');
+  otpScreen.innerHTML = `
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/20">
+        <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h2 class="text-xl font-black text-white mb-1">تفعيل البريد الإلكتروني</h2>
+      <p class="text-blue-200/80 text-sm">أرسلنا رابط التفعيل إلى بريدك الإلكتروني</p>
+      <p class="text-amber-300 text-sm font-bold mt-2" dir="ltr">${email || ''}</p>
+    </div>
+    <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/10 shadow-2xl space-y-3">
+      <p class="text-white/80 text-xs leading-relaxed text-center mb-2">
+        افتح رسالة التفعيل في بريدك (أو مجلد Spam) واضغط على الرابط، ثم اضغط زر التحقق أدناه.
+      </p>
+      <button onclick="checkEmailVerification()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg">لقد فعّلت بريدي — تحقق الآن</button>
+      <button onclick="resendVerificationEmail()" class="w-full bg-white/10 hover:bg-white/20 text-amber-300 py-3 rounded-xl font-bold text-sm transition-all border border-white/15">إعادة إرسال رابط التفعيل</button>
+      <div class="pt-2 text-center">
+        <button onclick="logout()" class="text-white/60 hover:text-white text-xs font-medium">تسجيل الخروج / استخدام حساب آخر</button>
+      </div>
+    </div>
+  </div>
+  `;
+  otpScreen.classList.remove('hidden');
+}
+
+async function checkEmailVerification() {
+  const user = fbAuth.currentUser;
+  if (!user) return;
+  try {
+    showToast('🔄 جاري التحقق من التفعيل...');
+    await user.reload();
+    const updatedUser = fbAuth.currentUser;
+    if (updatedUser && updatedUser.emailVerified) {
+      let data = {};
+      try {
+        const doc = await fbDb.collection('users').doc(updatedUser.uid).get();
+        if (doc.exists) data = doc.data();
+      } catch (e) {}
+      enterUserApp(updatedUser, data);
+      showToast('🎉 تم تفعيل حسابك بنجاح!');
+    } else {
+      showToast('⚠️ لم يتم التفعيل بعد، افتح رابط التفعيل في بريدك أولاً');
+    }
+  } catch (err) {
+    showToast('⚠️ تعذر التحقق، حاول مرة أخرى');
+  }
+}
+
+async function resendVerificationEmail() {
+  const user = fbAuth.currentUser;
+  if (!user) return;
+  try {
+    await user.sendEmailVerification();
+    showToast('📧 تم إعادة إرسال رابط التفعيل إلى بريدك');
+  } catch (err) {
+    if (err.code === 'auth/too-many-requests') {
+      showToast('⏳ انتظر قليلاً قبل إعادة الإرسال');
+    } else {
+      showToast('⚠️ تعذر إرسال الرابط حالياً');
+    }
+  }
+}
+
 fbAuth.onAuthStateChanged(async (user) => {
   if (!user) return;
 
@@ -37,8 +110,13 @@ fbAuth.onAuthStateChanged(async (user) => {
     return;
   }
 
-  // دخول المستخدم العادي
+  // التحقق من تفعيل البريد الإلكتروني للمستخدم العادي
   isAdmin = false;
+  if (!user.emailVerified) {
+    showEmailVerificationScreen(user.email);
+    return;
+  }
+
   let data = {};
   try {
     const doc = await fbDb.collection('users').doc(user.uid).get();
@@ -58,9 +136,12 @@ async function login() {
   }
   try {
     showToast('🔄 جاري تسجيل الدخول...');
-    await fbAuth.signInWithEmailAndPassword(email, password);
+    const cred = await fbAuth.signInWithEmailAndPassword(email, password);
     if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
       showToast('✅ تم تسجيل الدخول كمسؤول');
+    } else if (!cred.user.emailVerified) {
+      showEmailVerificationScreen(cred.user.email);
+      showToast('📧 يرجى تفعيل بريدك الإلكتروني أولاً');
     } else {
       showToast('🎉 مرحباً بك في TECHNOLEARN!');
     }
@@ -150,8 +231,13 @@ async function register() {
     } catch (dbErr) {
       console.error('Firestore write error:', dbErr);
     }
-    enterUserApp(cred.user, userData);
-    showToast('🎉 تم إنشاء الحساب وتفعيله بنجاح!');
+    try {
+      await cred.user.sendEmailVerification();
+    } catch (mailErr) {
+      console.error('Verification email error:', mailErr);
+    }
+    showEmailVerificationScreen(email);
+    showToast('📧 تم إرسال رابط التفعيل إلى بريدك الإلكتروني');
   } catch (err) {
     if (err.code === 'auth/email-already-in-use') {
       showToast('⚠️ هذا البريد الإلكتروني مسجل مسبقاً');
@@ -161,35 +247,14 @@ async function register() {
   }
 }
 
-// ===================== OTP (FALLBACK) =====================
-function moveOtp(el, index) {
-  if (el.value.length === 1) {
-    const inputs = document.querySelectorAll('.otp-input');
-    if (index < inputs.length - 1) inputs[index + 1].focus();
-  }
-}
-
-function moveOtpBack(e, index) {
-  if (e.key === 'Backspace' && !e.target.value) {
-    const inputs = document.querySelectorAll('.otp-input');
-    if (index > 0) inputs[index - 1].focus();
-  }
-}
-
-function verifyOtp() {
-  showToast('✅ تم التحقق');
-}
-
-function resendOtp() {
-  showToast('📱 تم إعادة إرسال الرمز');
-}
-
 async function logout() {
   await fbAuth.signOut();
   isAdmin = false;
   currentUser = null;
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('otpScreen').classList.add('hidden');
+  document.getElementById('registerScreen').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
   stopAdCarousel();
 }
