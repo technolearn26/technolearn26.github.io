@@ -81,13 +81,13 @@ content.innerHTML=`
 </div>
 
 <div class="rounded-2xl shadow-sm border overflow-hidden mb-6" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex border-b" style="border-color:var(--border)">
-<button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="admin-tab active flex-1 py-4 text-center font-bold text-sm transition-all">📋 الطلبات</button>
-<button onclick="switchAdminTab('services')" id="admin-tab-services" class="admin-tab flex-1 py-4 text-center font-bold text-sm transition-all" style="color:var(--text-muted)">⚙️ الأقسام</button>
-<button onclick="switchAdminTab('subscribers')" id="admin-tab-subscribers" class="admin-tab flex-1 py-4 text-center font-bold text-sm transition-all" style="color:var(--text-muted)">👥 المشتركين</button>
-<button onclick="switchAdminTab('chat')" id="admin-tab-chat" class="admin-tab flex-1 py-4 text-center font-bold text-sm transition-all" style="color:var(--text-muted)">💬 رسائل</button>
-<button onclick="switchAdminTab('welcome')" id="admin-tab-welcome" class="admin-tab flex-1 py-4 text-center font-bold text-sm transition-all" style="color:var(--text-muted)">📩 ترحيب</button>
-<button onclick="switchAdminTab('analytics')" id="admin-tab-analytics" class="admin-tab flex-1 py-4 text-center font-bold text-sm transition-all" style="color:var(--text-muted)">📊 تحليلات</button>
+<div class="flex border-b overflow-x-auto" style="border-color:var(--border)">
+<button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="admin-tab active flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap">📋 الطلبات</button>
+<button onclick="switchAdminTab('services')" id="admin-tab-services" class="admin-tab flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap" style="color:var(--text-muted)">⚙️ الأقسام</button>
+<button onclick="switchAdminTab('subscribers')" id="admin-tab-subscribers" class="admin-tab flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap" style="color:var(--text-muted)">👥 المشتركين</button>
+<button onclick="switchAdminTab('chat')" id="admin-tab-chat" class="admin-tab flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap" style="color:var(--text-muted)">💬 رسائل</button>
+<button onclick="switchAdminTab('welcome')" id="admin-tab-welcome" class="admin-tab flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap" style="color:var(--text-muted)">📩 ترحيب</button>
+<button onclick="switchAdminTab('analytics')" id="admin-tab-analytics" class="admin-tab flex-1 py-4 px-2 text-center font-bold text-sm transition-all whitespace-nowrap" style="color:var(--text-muted)">📊 تحليلات</button>
 </div>
 
 <div id="admin-content-orders" class="p-5">
@@ -122,24 +122,8 @@ content.innerHTML=`
 </div>
 
 <div id="admin-content-chat" class="p-5 hidden">
-<h3 class="font-bold mb-4" style="color:var(--text-main)">رسائل العملاء</h3>
-<div class="space-y-3">
-<div class="border rounded-2xl p-4 flex items-start gap-3 cursor-pointer hover:opacity-80 transition-all" style="background:var(--bg-card);border-color:var(--border)" onclick="openAdminChat('client1')">
-<div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,58,95,0.1)"><span class="text-sm font-bold" style="color:var(--primary)">أ</span></div>
-<div class="flex-1 min-w-0">
-<div class="flex items-center justify-between"><p class="font-bold text-sm" style="color:var(--text-main)">أحمد محمد</p><span class="text-[10px]" style="color:var(--text-muted)">منذ 5 دقائق</span></div>
-<p class="text-xs truncate mt-0.5" style="color:var(--text-muted)">أريد الاستفسار عن سعر مشروع تخرج...</p>
-<span class="inline-block w-2 h-2 bg-red-500 rounded-full mt-1"></span>
-</div>
-</div>
-<div class="border rounded-2xl p-4 flex items-start gap-3 cursor-pointer hover:opacity-80 transition-all" style="background:var(--bg-card);border-color:var(--border)" onclick="openAdminChat('client2')">
-<div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(59,130,246,0.1)"><span class="text-sm font-bold text-blue-700">س</span></div>
-<div class="flex-1 min-w-0">
-<div class="flex items-center justify-between"><p class="font-bold text-sm" style="color:var(--text-main)">سارة عبدالله</p><span class="text-[10px]" style="color:var(--text-muted)">منذ ساعة</span></div>
-<p class="text-xs truncate mt-0.5" style="color:var(--text-muted)">متى سيكون جاهز البحث؟</p>
-</div>
-</div>
-</div>
+<h3 class="font-bold mb-4" style="color:var(--text-main)">رسائل العملاء المباشرة</h3>
+<div id="adminChatsList" class="space-y-3"></div>
 </div>
 
 <div id="admin-content-welcome" class="p-5 hidden">
@@ -167,7 +151,7 @@ content.innerHTML=`
 </div>
 <div>
 <div class="flex justify-between text-xs mb-1"><span style="color:var(--text-muted)">معدل الدفع</span><span class="font-bold" style="color:var(--text-main)">${orders.filter(o=>o.status==='completed').length?Math.round((orders.filter(o=>o.paid).length/orders.filter(o=>o.status==='completed').length)*100):0}%</span></div>
-<div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--border)"><div class="h-full rounded-full" style="width:${orders.filter(o=>o.status==='completed').length?Math.round((orders.filter(o=>o.paid).length/orders.filter(o=>o.status==='completed').length)*100):0}%;background:var(--success)"></div></div>
+<div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--border)"><div class="h-full rounded-full" style="width:${orders.filter(o=>o.status==='completed').length?Math.round((orders.filter(o=>o.paid).length/orders.filter(o=>o.status==='completed').length)*100):0}%;background:#10b981"></div></div>
 </div>
 </div>
 </div>
@@ -180,6 +164,5 @@ renderAdminOrders();
 renderAdminServices();
 renderAdminSubscribers();
 renderAdminWelcomeMessages();
+if(typeof renderAdminChats==='function')renderAdminChats();
 }
-
-
