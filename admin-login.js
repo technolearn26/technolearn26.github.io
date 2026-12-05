@@ -1,0 +1,53 @@
+// ===================== ADMIN LOGIN =====================
+function showAdminLogin(){
+const modal=document.getElementById('modalOverlay');
+const body=document.getElementById('modalBody');
+document.getElementById('modalTitle').textContent='🔐 دخول الإدارة';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+
+body.innerHTML=`
+<div class="space-y-5">
+<div class="text-center">
+<div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg" style="background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 100%)">
+<svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+</div>
+<h3 class="text-lg font-bold" style="color:var(--text-main)">لوحة تحكم الإدارة</h3>
+<p class="text-sm mt-1" style="color:var(--text-muted)">TECHNOLEARN Admin Panel</p>
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">اسم المستخدم</label>
+<input type="text" id="adminUser" value="admin" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right font-mono" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="admin">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">كلمة المرور</label>
+<input type="password" id="adminPass" value="admin123" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="••••••••">
+</div>
+<button onclick="adminLogin()" class="w-full text-white py-4 rounded-2xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98]" style="background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 100%)">دخول لوحة التحكم</button>
+</div>
+`;
+}
+
+function adminLogin(){
+const user=document.getElementById('adminUser').value;
+const pass=document.getElementById('adminPass').value;
+if(user===adminCredentials.username&&pass===adminCredentials.password){
+isAdmin=true;
+closeModal();
+document.getElementById('authScreen').classList.add('hidden');
+document.getElementById('mainApp').classList.remove('hidden');
+document.getElementById('bottomNav').classList.add('hidden');
+renderAdminDashboard();
+showToast('✅ تم تسجيل الدخول كمسؤول');
+}else{
+showToast('⚠️ بيانات الدخول غير صحيحة');
+}
+}
+
+function adminLogout(){
+isAdmin=false;
+document.getElementById('mainApp').classList.add('hidden');
+document.getElementById('authScreen').classList.remove('hidden');
+showToast('👋 تم تسجيل الخروج');
+}
+
