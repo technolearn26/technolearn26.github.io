@@ -1,4 +1,7 @@
-// ===================== ADMIN ORDERS (WITH FIRESTORE + DELETE) =====================
+// ===================== ADMIN ORDERS & LIVE CHATS (WITH FIRESTORE) =====================
+let unsubscribeAdminChatsList = null;
+let unsubscribeAdminChatModal = null;
+
 function renderAdminOrders(filter='all'){
 const container=document.getElementById('adminOrdersList');
 if(!container)return;
@@ -62,7 +65,7 @@ ${step.done?'✓':'○'} ${step.label}
 
 <div class="flex items-center gap-2 pt-3 border-t flex-wrap" style="border-color:var(--border)">
 <button onclick="updateOrderStatus('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(30,58,95,0.05);color:var(--primary)">تحديث الحالة</button>
-<button onclick="sendClientMessage('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">رسالة</button>
+<button onclick="openAdminChat('${order.userId}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">مراسلة العميل</button>
 ${order.status==='completed'&&!order.paid?`<button onclick="markAsPaid('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(16,185,129,0.05);color:#059669">تأكيد الدفع</button>`:''}
 ${order.status==='completed'&&order.paid?`<button onclick="uploadFile('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(139,92,246,0.05);color:#7c3aed">رفع الملف</button>`:''}
 <button onclick="deleteOrder('${order.id}')" class="py-2 px-3 rounded-xl text-xs font-bold transition-all hover:opacity-80 bg-red-50 text-red-600">🗑️ حذف</button>
@@ -188,37 +191,6 @@ showToast('⚠️ تعذر حذف الطلب، تحقق من قواعد Firestor
 }
 }
 
-function sendClientMessage(orderId){
-const modal=document.getElementById('modalOverlay');
-const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='رسالة للعميل';
-modal.classList.remove('hidden');
-modal.classList.add('flex');
-
-body.innerHTML=`
-<div class="space-y-4">
-<div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">نص الرسالة</label>
-<textarea id="adminMsgText" rows="4" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none resize-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="اكتب رسالتك للعميل..."></textarea>
-</div>
-<div class="flex gap-2 flex-wrap">
-<button onclick="quickAdminMessage('تم استلام طلبك وسيتم البدء فيه خلال 24 ساعة')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">📨 تم الاستلام</button>
-<button onclick="quickAdminMessage('جاري العمل على طلبك، سيتم التسليم قريباً')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">⏳ جاري التنفيذ</button>
-<button onclick="quickAdminMessage('تم اكتمال طلبك! يرجى مراجعة صفحة الدفع')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">✅ تم الاكتمال</button>
-</div>
-<button onclick="sendAdminMessageConfirm()" class="w-full text-white py-3 rounded-xl font-bold text-sm transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">إرسال الرسالة</button>
-</div>
-`;
-}
-
-function quickAdminMessage(text){document.getElementById('adminMsgText').value=text;}
-function sendAdminMessageConfirm(){
-const text=document.getElementById('adminMsgText').value.trim();
-if(!text){showToast('⚠️ الرجاء كتابة رسالة');return;}
-closeModal();
-showToast('✅ تم إرسال الرسالة للعميل');
-}
-
 function uploadFile(orderId){
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
@@ -249,51 +221,128 @@ showToast('📤 تم رفع الملف وإرسال إشعار للعميل');
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 }
 
-function openAdminChat(clientId){
+// ===================== LIVE ADMIN CHATS =====================
+function renderAdminChats(){
+if(unsubscribeAdminChatsList){unsubscribeAdminChatsList();unsubscribeAdminChatsList=null;}
+const container=document.getElementById('adminChatsList');
+if(!container)return;
+
+unsubscribeAdminChatsList=fbDb.collection('chats').orderBy('lastTime','desc').onSnapshot((snap)=>{
+const box=document.getElementById('adminChatsList');
+if(!box)return;
+if(snap.empty){
+box.innerHTML='<p class="text-sm text-center py-8" style="color:var(--text-muted)">لا توجد رسائل من العملاء حتى الآن</p>';
+return;
+}
+box.innerHTML=snap.docs.map(doc=>{
+const c=doc.data();
+const avatarEl=c.userAvatar
+?`<img src="${c.userAvatar}" class="w-10 h-10 rounded-full object-cover flex-shrink-0">`
+:`<div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,58,95,0.1)"><span class="text-sm font-bold" style="color:var(--primary)">${(c.userName||'ع').charAt(0)}</span></div>`;
+const timeStr=c.lastTime?new Date(c.lastTime).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}):'';
+return `
+<div class="border rounded-2xl p-4 flex items-start gap-3 cursor-pointer hover:opacity-80 transition-all" style="background:var(--bg-card);border-color:var(--border)" onclick="openAdminChat('${doc.id}')">
+${avatarEl}
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<p class="font-bold text-sm" style="color:var(--text-main)">${c.userName||'مستخدم'}</p>
+<span class="text-[10px]" style="color:var(--text-muted)">${timeStr}</span>
+</div>
+<p class="text-xs truncate mt-0.5" style="color:var(--text-muted)">${c.lastMessage||''}</p>
+${c.unreadByAdmin?'<span class="inline-block w-2 h-2 bg-red-500 rounded-full mt-1"></span>':''}
+</div>
+</div>
+`;
+}).join('');
+},(err)=>{
+console.error('Admin chats error:',err);
+});
+}
+
+function openAdminChat(userId){
+if(!userId){showToast('⚠️ لا يوجد معرف مستخدم');return;}
+if(unsubscribeAdminChatModal){unsubscribeAdminChatModal();unsubscribeAdminChatModal=null;}
+
+const sub=subscribers.find(s=>s.id===userId);
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='💬 محادثة العميل';
+document.getElementById('modalTitle').textContent='💬 محادثة '+(sub?.name||'العميل');
 modal.classList.remove('hidden');
 modal.classList.add('flex');
 
-const clientNames={client1:'أحمد محمد',client2:'سارة عبدالله'};
+fbDb.collection('chats').doc(userId).update({unreadByAdmin:false}).catch(()=>{});
 
 body.innerHTML=`
 <div class="space-y-4">
-<div class="flex items-center gap-3 pb-3 border-b" style="border-color:var(--border)">
-<div class="w-10 h-10 rounded-full flex items-center justify-center" style="background:rgba(30,58,95,0.1)">
-<span class="text-sm font-bold" style="color:var(--primary)">${clientNames[clientId]?.charAt(0)||'ع'}</span>
-</div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">${clientNames[clientId]||'عميل'}</p>
-<p class="text-xs" style="color:var(--text-muted)">متصل الآن</p>
-</div>
-</div>
-<div class="rounded-2xl p-4 h-64 overflow-y-auto space-y-3" style="background:var(--bg-page)">
-<div class="flex items-start gap-2">
-<div class="rounded-xl rounded-tr-sm px-3 py-2 shadow-sm max-w-[80%]" style="background:var(--bg-card)">
-<p class="text-xs" style="color:var(--text-main)">أريد الاستفسار عن سعر مشروع تخرج</p>
-</div>
-</div>
-<div class="flex items-start gap-2 flex-row-reverse">
-<div class="rounded-xl rounded-tl-sm px-3 py-2 shadow-sm max-w-[80%]" style="background:var(--primary)">
-<p class="text-xs text-white">سعيد بمساعدتك! 💡 سعر مشروع التخرج يبدأ من 185,000 ${CURRENCY}</p>
-</div>
-</div>
+<div id="adminChatThread" class="rounded-2xl p-4 h-72 overflow-y-auto space-y-3" style="background:var(--bg-page)">
+<p class="text-xs text-center py-8" style="color:var(--text-muted)">جاري تحميل الرسائل...</p>
 </div>
 <div class="flex items-center gap-2">
-<input type="text" id="adminChatInput" class="flex-1 px-4 py-3 border rounded-xl focus:outline-none text-right text-sm" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="اكتب ردك...">
-<button onclick="sendAdminChatReply()" class="w-11 h-11 rounded-xl flex items-center justify-center hover:opacity-90 transition-all" style="background:var(--primary)">
+<input type="text" id="adminChatInput" onkeydown="if(event.key==='Enter')sendAdminChatReply('${userId}')" class="flex-1 px-4 py-3 border rounded-xl focus:outline-none text-right text-sm" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="اكتب ردك للعميل...">
+<button onclick="sendAdminChatReply('${userId}')" class="w-11 h-11 rounded-xl flex items-center justify-center hover:opacity-90 transition-all" style="background:var(--primary)">
 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
 </button>
 </div>
 </div>
 `;
+
+unsubscribeAdminChatModal=fbDb.collection('chats').doc(userId)
+.collection('messages')
+.orderBy('createdAt','asc')
+.onSnapshot((snap)=>{
+const thread=document.getElementById('adminChatThread');
+if(!thread)return;
+if(snap.empty){
+thread.innerHTML='<p class="text-xs text-center py-8" style="color:var(--text-muted)">لا توجد رسائل بعد. ابدأ المحادثة مع العميل.</p>';
+return;
+}
+thread.innerHTML=snap.docs.map(doc=>{
+const m=doc.data();
+const isAdminMsg=m.sender==='admin';
+return `
+<div class="flex flex-col ${isAdminMsg?'items-start':'items-end'}">
+<div class="rounded-xl px-3 py-2 shadow-sm max-w-[80%]" style="${isAdminMsg?'background:var(--primary);color:white':'background:var(--bg-card);color:var(--text-main)'}">
+<p class="text-xs">${m.text}</p>
+</div>
+<span class="text-[10px] mt-0.5" style="color:var(--text-muted)">${isAdminMsg?'أنت (الإدارة)':'العميل'} • ${m.timeLabel||''}</span>
+</div>
+`;
+}).join('');
+thread.scrollTop=thread.scrollHeight;
+});
 }
 
-function sendAdminChatReply(){
+async function sendAdminChatReply(userId){
 const input=document.getElementById('adminChatInput');
-if(!input.value.trim())return;
-showToast('✅ تم إرسال الرد');
+if(!input)return;
+const text=input.value.trim();
+if(!text)return;
 input.value='';
+
+const now=Date.now();
+const timeLabel=new Date(now).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'});
+const sub=subscribers.find(s=>s.id===userId);
+
+try{
+const chatRef=fbDb.collection('chats').doc(userId);
+await chatRef.set({
+userId,
+userName:sub?.name||'عميل',
+userPhone:sub?.phone||'',
+userAvatar:sub?.avatar||null,
+lastMessage:text,
+lastTime:now,
+unreadByAdmin:false
+},{merge:true});
+
+await chatRef.collection('messages').add({
+sender:'admin',
+text,
+createdAt:now,
+timeLabel
+});
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر إرسال الرد، تحقق من قواعد Firestore');
+}
 }
