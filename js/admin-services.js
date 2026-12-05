@@ -1,13 +1,15 @@
-// ===================== ADMIN SERVICES =====================
+// ===================== ADMIN SERVICES, BANNER & TECHNO PAGES =====================
+let uploadedServiceImg = '';
+let uploadedBannerImg = '';
+let uploadedTechnoImg = '';
+
 function renderAdminServices(){
 const container=document.getElementById('adminServicesList');
 if(!container)return;
 
-container.innerHTML=services.map((s,index)=>`
+const servicesHtml=services.map((s,index)=>`
 <div class="border rounded-2xl p-4 flex items-center gap-4" style="background:var(--bg-card);border-color:var(--border)">
-<div class="w-12 h-12 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
-<svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
-</div>
+<img src="${s.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border" style="border-color:var(--border)">
 <div class="flex-1 min-w-0">
 <h4 class="font-bold text-sm" style="color:var(--text-main)">${s.title}</h4>
 <p class="text-xs mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
@@ -23,9 +25,75 @@ container.innerHTML=services.map((s,index)=>`
 </div>
 </div>
 `).join('');
+
+const bannerHtml=`
+<div class="mt-6 pt-5 border-t" style="border-color:var(--border)">
+<div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+<div>
+<h4 class="font-bold text-sm" style="color:var(--text-main)">🖼️ إدارة البنر الإعلاني</h4>
+<p class="text-[11px]" style="color:var(--text-muted)">إظهار أو إخفاء البنر ورفع صور مخصصة</p>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="toggleBannerVisibility()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${bannerEnabled?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-600'}">${bannerEnabled?'👁️ ظاهر':'🚫 مخفي'}</button>
+<button onclick="showAddBannerForm()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background:var(--primary)">+ رفع بنر</button>
+</div>
+</div>
+<div class="space-y-2">
+${bannerImages.length===0?'<p class="text-xs py-3 text-center rounded-xl" style="background:var(--bg-page);color:var(--text-muted)">لا توجد صور بنر مخصصة (يتم عرض صور الأقسام تلقائياً)</p>':bannerImages.map((b,i)=>`
+<div class="flex items-center gap-3 p-2.5 rounded-xl border" style="background:var(--bg-card);border-color:var(--border)">
+<img src="${b.image}" class="w-16 h-10 rounded-lg object-cover">
+<div class="flex-1 min-w-0">
+<p class="font-bold text-xs truncate" style="color:var(--text-main)">${b.title||'بنر إعلاني'}</p>
+<p class="text-[10px] truncate" style="color:var(--text-muted)">${b.subtitle||''}</p>
+</div>
+<button onclick="deleteBannerImage(${i})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600">🗑️ حذف</button>
+</div>
+`).join('')}
+</div>
+</div>
+`;
+
+const technoHtml=`
+<div class="mt-6 pt-5 border-t" style="border-color:var(--border)">
+<div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+<div>
+<h4 class="font-bold text-sm" style="color:var(--text-main)">🌐 خدمات Techno (صفحات خدمية دائرية)</h4>
+<p class="text-[11px]" style="color:var(--text-muted)">تظهر أسفل خدماتنا بتمرير أفقي باليد</p>
+</div>
+<div class="flex items-center gap-2">
+<button onclick="toggleTechnoVisibility()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${technoEnabled?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-600'}">${technoEnabled?'👁️ ظاهر':'🚫 مخفي'}</button>
+<button onclick="showAddTechnoPageForm()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background:var(--primary)">+ إضافة صفحة</button>
+</div>
+</div>
+<div class="space-y-2">
+${technoPages.length===0?'<p class="text-xs py-3 text-center rounded-xl" style="background:var(--bg-page);color:var(--text-muted)">لا توجد صفحات خدمية</p>':technoPages.map((p,i)=>`
+<div class="flex items-center gap-3 p-2.5 rounded-xl border" style="background:var(--bg-card);border-color:var(--border)">
+<img src="${p.image||'no.jpg'}" class="w-10 h-10 rounded-full object-cover border" style="border-color:var(--border)">
+<div class="flex-1 min-w-0">
+<p class="font-bold text-xs truncate" style="color:var(--text-main)">${p.title}</p>
+<p class="text-[10px] truncate" dir="ltr" style="color:var(--text-muted)">${p.url}</p>
+</div>
+<button onclick="editTechnoPage(${i})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-600">✏️</button>
+<button onclick="deleteTechnoPage(${i})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600">🗑️</button>
+</div>
+`).join('')}
+</div>
+</div>
+`;
+
+container.innerHTML=servicesHtml+bannerHtml+technoHtml;
+}
+
+async function handleServiceImgUpload(input){
+if(input.files&&input.files[0]){
+uploadedServiceImg=await compressImageToBase64(input.files[0],500,0.75);
+const prev=document.getElementById('serviceImgPreview');
+if(prev){prev.src=uploadedServiceImg;prev.classList.remove('hidden');}
+}
 }
 
 function showAddServiceForm(){
+uploadedServiceImg='';
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
 document.getElementById('modalTitle').textContent='➕ قسم جديد';
@@ -47,8 +115,9 @@ body.innerHTML=`
 <input type="number" id="newServicePrice" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="5500">
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رابط صورة الإعلان</label>
-<input type="text" id="newServiceImage" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://example.com/image.jpg">
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">صورة القسم</label>
+<input type="file" accept="image/*" onchange="handleServiceImgUpload(this)" class="w-full text-xs p-2 border rounded-xl" style="border-color:var(--border)">
+<img id="serviceImgPreview" class="hidden w-full h-32 object-cover rounded-xl mt-2">
 </div>
 <div>
 <label class="block text-sm font-bold mb-2" style="color:var(--text-main)">اللون</label>
@@ -62,11 +131,10 @@ body.innerHTML=`
 `;
 }
 
-function addService(){
+async function addService(){
 const title=document.getElementById('newServiceTitle').value.trim();
 const desc=document.getElementById('newServiceDesc').value.trim();
 const price=parseInt(document.getElementById('newServicePrice').value);
-const image=document.getElementById('newServiceImage').value.trim();
 const color=document.getElementById('newServiceColor').value;
 if(!title||!desc||!price){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
 
@@ -80,23 +148,24 @@ cyan:{color:'from-cyan-500 to-cyan-600',bgLight:'bg-cyan-50',textColor:'text-cya
 };
 
 const c=colorMap[color];
-const newService={
+services.push({
 id:'service_'+Date.now(),title,desc,
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
 color:c.color,bgLight:c.bgLight,textColor:c.textColor,
 price:'يبدأ من '+price.toLocaleString()+' '+CURRENCY,basePrice:price,
 features:['خدمة مخصصة','جودة عالية','دعم فني','تسليم سريع'],
-image:image||'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400&h=250&fit=crop'
-};
+image:uploadedServiceImg||'no.jpg'
+});
 
-services.push(newService);
+await saveAppSettings();
 closeModal();
 renderAdminServices();
-showToast('✅ تم إضافة القسم بنجاح');
+showToast('✅ تم إضافة القسم وحفظه');
 }
 
 function editService(index){
 const s=services[index];
+uploadedServiceImg=s.image||'';
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
 document.getElementById('modalTitle').textContent='✏️ تعديل قسم';
@@ -118,34 +187,211 @@ body.innerHTML=`
 <input type="number" id="editServicePrice" value="${s.basePrice}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رابط صورة الإعلان</label>
-<input type="text" id="editServiceImage" value="${s.image||''}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://example.com/image.jpg">
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">تغيير صورة القسم</label>
+<input type="file" accept="image/*" onchange="handleServiceImgUpload(this)" class="w-full text-xs p-2 border rounded-xl" style="border-color:var(--border)">
+<img id="serviceImgPreview" src="${s.image||''}" class="${s.image?'':'hidden'} w-full h-32 object-cover rounded-xl mt-2">
 </div>
 <button onclick="saveServiceEdit(${index})" class="w-full text-white py-3 rounded-xl font-bold text-base transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ التغييرات</button>
 </div>
 `;
 }
 
-function saveServiceEdit(index){
+async function saveServiceEdit(index){
 const title=document.getElementById('editServiceTitle').value.trim();
 const desc=document.getElementById('editServiceDesc').value.trim();
 const price=parseInt(document.getElementById('editServicePrice').value);
-const image=document.getElementById('editServiceImage').value.trim();
 if(!title||!desc||!price){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
 services[index].title=title;
 services[index].desc=desc;
 services[index].basePrice=price;
 services[index].price='يبدأ من '+price.toLocaleString()+' '+CURRENCY;
-if(image)services[index].image=image;
+if(uploadedServiceImg)services[index].image=uploadedServiceImg;
+await saveAppSettings();
 closeModal();
 renderAdminServices();
 showToast('✅ تم تحديث القسم');
 }
 
-function deleteService(index){
+async function deleteService(index){
 if(!confirm('هل أنت متأكد من حذف هذا القسم؟'))return;
 services.splice(index,1);
+await saveAppSettings();
 renderAdminServices();
 showToast('🗑️ تم حذف القسم');
 }
 
+// ===================== BANNER CONTROLS =====================
+async function toggleBannerVisibility(){
+bannerEnabled=!bannerEnabled;
+await saveAppSettings();
+renderAdminServices();
+showToast(bannerEnabled?'👁️ تم إظهار البنر':'🚫 تم إخفاء البنر');
+}
+
+async function handleBannerImgUpload(input){
+if(input.files&&input.files[0]){
+uploadedBannerImg=await compressImageToBase64(input.files[0],700,0.75);
+const prev=document.getElementById('bannerImgPreview');
+if(prev){prev.src=uploadedBannerImg;prev.classList.remove('hidden');}
+}
+}
+
+function showAddBannerForm(){
+uploadedBannerImg='';
+const modal=document.getElementById('modalOverlay');
+const body=document.getElementById('modalBody');
+document.getElementById('modalTitle').textContent='🖼️ رفع صورة بنر';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+
+body.innerHTML=`
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">صورة البنر *</label>
+<input type="file" accept="image/*" onchange="handleBannerImgUpload(this)" class="w-full text-xs p-2 border rounded-xl" style="border-color:var(--border)">
+<img id="bannerImgPreview" class="hidden w-full h-36 object-cover rounded-xl mt-2">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">عنوان البنر (اختياري)</label>
+<input type="text" id="bannerTitleInput" class="input-field w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="مثال: خصم 20% على مشاريع التخرج">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">وصف مختصر (اختياري)</label>
+<input type="text" id="bannerSubInput" class="input-field w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="لفترة محدودة">
+</div>
+<button onclick="addBannerImage()" class="w-full text-white py-3 rounded-xl font-bold text-base shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ البنر</button>
+</div>
+`;
+}
+
+async function addBannerImage(){
+if(!uploadedBannerImg){showToast('⚠️ الرجاء اختيار صورة للبنر');return;}
+bannerImages.push({
+id:'bn_'+Date.now(),
+image:uploadedBannerImg,
+title:document.getElementById('bannerTitleInput').value.trim(),
+subtitle:document.getElementById('bannerSubInput').value.trim()
+});
+await saveAppSettings();
+closeModal();
+renderAdminServices();
+showToast('✅ تم رفع صورة البنر');
+}
+
+async function deleteBannerImage(index){
+if(!confirm('حذف صورة البنر؟'))return;
+bannerImages.splice(index,1);
+await saveAppSettings();
+renderAdminServices();
+showToast('🗑️ تم حذف البنر');
+}
+
+// ===================== TECHNO PAGES CONTROLS =====================
+async function toggleTechnoVisibility(){
+technoEnabled=!technoEnabled;
+await saveAppSettings();
+renderAdminServices();
+showToast(technoEnabled?'👁️ تم إظهار صفحات Techno':'🚫 تم إخفاء صفحات Techno');
+}
+
+async function handleTechnoImgUpload(input){
+if(input.files&&input.files[0]){
+uploadedTechnoImg=await compressImageToBase64(input.files[0],220,0.8);
+const prev=document.getElementById('technoImgPreview');
+if(prev){prev.src=uploadedTechnoImg;prev.classList.remove('hidden');}
+}
+}
+
+function showAddTechnoPageForm(){
+uploadedTechnoImg='';
+const modal=document.getElementById('modalOverlay');
+const body=document.getElementById('modalBody');
+document.getElementById('modalTitle').textContent='🌐 إضافة صفحة خدمية';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+
+body.innerHTML=`
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">اسم الصفحة *</label>
+<input type="text" id="technoTitleInput" class="input-field w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="مثال: مكتبة البحوث">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">الرابط (URL) *</label>
+<input type="url" id="technoUrlInput" dir="ltr" class="input-field w-full px-4 py-3 border rounded-xl text-left" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://example.com">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">صورة الكرت الدائري</label>
+<input type="file" accept="image/*" onchange="handleTechnoImgUpload(this)" class="w-full text-xs p-2 border rounded-xl" style="border-color:var(--border)">
+<img id="technoImgPreview" class="hidden w-20 h-20 rounded-full object-cover mx-auto mt-2">
+</div>
+<button onclick="addTechnoPage()" class="w-full text-white py-3 rounded-xl font-bold text-base shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">إضافة الصفحة</button>
+</div>
+`;
+}
+
+async function addTechnoPage(){
+const title=document.getElementById('technoTitleInput').value.trim();
+const url=document.getElementById('technoUrlInput').value.trim();
+if(!title||!url){showToast('⚠️ أدخل اسم الصفحة والرابط');return;}
+technoPages.push({
+id:'tp_'+Date.now(),
+title,
+url,
+image:uploadedTechnoImg||'no.jpg'
+});
+await saveAppSettings();
+closeModal();
+renderAdminServices();
+showToast('✅ تم إضافة الصفحة الخدمية');
+}
+
+function editTechnoPage(index){
+const p=technoPages[index];
+uploadedTechnoImg=p.image||'';
+const modal=document.getElementById('modalOverlay');
+const body=document.getElementById('modalBody');
+document.getElementById('modalTitle').textContent='✏️ تعديل صفحة خدمية';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+
+body.innerHTML=`
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">اسم الصفحة</label>
+<input type="text" id="editTechnoTitle" value="${p.title}" class="input-field w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">الرابط (URL)</label>
+<input type="url" id="editTechnoUrl" dir="ltr" value="${p.url}" class="input-field w-full px-4 py-3 border rounded-xl text-left" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">تغيير الصورة</label>
+<input type="file" accept="image/*" onchange="handleTechnoImgUpload(this)" class="w-full text-xs p-2 border rounded-xl" style="border-color:var(--border)">
+<img id="technoImgPreview" src="${p.image||''}" class="${p.image?'':'hidden'} w-20 h-20 rounded-full object-cover mx-auto mt-2">
+</div>
+<button onclick="saveTechnoPageEdit(${index})" class="w-full text-white py-3 rounded-xl font-bold text-base shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ التغييرات</button>
+</div>
+`;
+}
+
+async function saveTechnoPageEdit(index){
+const title=document.getElementById('editTechnoTitle').value.trim();
+const url=document.getElementById('editTechnoUrl').value.trim();
+if(!title||!url){showToast('⚠️ أدخل اسم الصفحة والرابط');return;}
+technoPages[index].title=title;
+technoPages[index].url=url;
+if(uploadedTechnoImg)technoPages[index].image=uploadedTechnoImg;
+await saveAppSettings();
+closeModal();
+renderAdminServices();
+showToast('✅ تم تحديث الصفحة');
+}
+
+async function deleteTechnoPage(index){
+if(!confirm('حذف هذه الصفحة الخدمية؟'))return;
+technoPages.splice(index,1);
+await saveAppSettings();
+renderAdminServices();
+showToast('🗑️ تم حذف الصفحة');
+}
