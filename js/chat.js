@@ -1,79 +1,95 @@
-// ===================== CHAT =====================
-function renderChat(container){
-container.innerHTML=`
-<div class="fade-in h-[calc(100vh-200px)] flex flex-col">
-<h2 class="text-xl font-black mb-1" style="color:var(--text-main)">الدعم الفني</h2>
-<p class="text-sm mb-4" style="color:var(--text-muted)">تواصل مع فريقنا مباشرة</p>
-<div class="flex-1 rounded-2xl border overflow-hidden flex flex-col" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex-1 overflow-y-auto p-4 space-y-4" id="chatMessages">
-<div class="flex items-start gap-3">
-<div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">
-<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-</div>
-<div class="rounded-2xl rounded-tr-sm px-4 py-3 max-w-[80%]" style="background:var(--bg-page)">
-<p class="text-sm" style="color:var(--text-main)">مرحباً! 👋 أنا مساعد TECHNOLEARN. كيف يمكنني مساعدتك اليوم؟</p>
-</div>
-</div>
-<div class="flex items-start gap-3 flex-row-reverse">
-<div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:var(--border)">
-<svg class="w-4 h-4" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-</div>
-<div class="rounded-2xl rounded-tl-sm px-4 py-3 max-w-[80%]" style="background:var(--primary)">
-<p class="text-sm text-white">أريد الاستفسار عن سعر مشروع تخرج</p>
-</div>
-</div>
-<div class="flex items-start gap-3">
-<div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">
-<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-</div>
-<div class="rounded-2xl rounded-tr-sm px-4 py-3 max-w-[80%]" style="background:var(--bg-page)">
-<p class="text-sm" style="color:var(--text-main)">سعيد بمساعدتك! 💡 سعر مشروع التخرج يبدأ من <strong>185,000 ${CURRENCY}</strong></p>
-</div>
-</div>
-</div>
-<div class="p-3 border-t" style="border-color:var(--border)">
-<div class="flex items-center gap-2">
-<input type="text" id="chatInput" class="flex-1 px-4 py-3 border rounded-xl focus:outline-none text-right text-sm" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="اكتب رسالتك...">
-<button onclick="sendMessage()" class="w-11 h-11 rounded-xl flex items-center justify-center hover:opacity-90 transition-all" style="background:var(--primary)">
-<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-</button>
-</div>
-</div>
-</div>
-</div>
-`;
+// ===================== REAL-TIME USER CHAT (FIRESTORE) =====================
+let unsubscribeUserChat = null;
+
+function renderChat(container) {
+  if (unsubscribeUserChat) {
+    unsubscribeUserChat();
+    unsubscribeUserChat = null;
+  }
+
+  container.innerHTML = `
+  <div class="fade-in flex flex-col" style="height: calc(100vh - 155px);">
+    <div class="rounded-2xl p-4 border mb-3 flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
+      <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">💬</div>
+      <div>
+        <h3 class="font-bold text-sm" style="color:var(--text-main)">الدعم الفني والإدارة</h3>
+        <p class="text-[11px] text-emerald-600 font-medium">متصل — تصلك الردود مباشرة</p>
+      </div>
+    </div>
+
+    <div id="userChatMessages" class="flex-1 overflow-y-auto rounded-2xl p-4 border space-y-3 mb-3" style="background:var(--bg-card);border-color:var(--border)">
+      <p class="text-xs text-center py-8" style="color:var(--text-muted)">جاري تحميل المحادثة...</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <input type="text" id="userChatInput" onkeydown="if(event.key==='Enter')sendUserChatMessage()" class="flex-1 px-4 py-3 border rounded-2xl focus:outline-none text-right text-sm" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)" placeholder="اكتب رسالتك للإدارة...">
+      <button onclick="sendUserChatMessage()" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg hover:opacity-90 transition-all" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </button>
+    </div>
+  </div>
+  `;
+
+  if (!currentUser?.uid) return;
+
+  unsubscribeUserChat = fbDb.collection('chats').doc(currentUser.uid)
+    .collection('messages')
+    .orderBy('createdAt', 'asc')
+    .onSnapshot((snap) => {
+      const box = document.getElementById('userChatMessages');
+      if (!box) return;
+      if (snap.empty) {
+        box.innerHTML = '<p class="text-xs text-center py-10" style="color:var(--text-muted)">لا توجد رسائل بعد. اكتب رسالتك وسيرد عليك فريق الإدارة مباشرة.</p>';
+        return;
+      }
+      box.innerHTML = snap.docs.map(doc => {
+        const m = doc.data();
+        const isUser = m.sender === 'user';
+        return `
+        <div class="flex flex-col ${isUser ? 'items-start' : 'items-end'}">
+          <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${isUser ? 'text-white rounded-tr-sm' : 'rounded-tl-sm border'}" style="${isUser ? 'background:var(--primary)' : 'background:var(--bg-page);border-color:var(--border);color:var(--text-main)'}">
+            <p>${m.text}</p>
+          </div>
+          <span class="text-[10px] mt-1 px-1" style="color:var(--text-muted)">${isUser ? 'أنت' : 'الإدارة'} • ${m.timeLabel || ''}</span>
+        </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }, (err) => {
+      console.error('Chat listen error:', err);
+    });
 }
 
-function sendMessage(){
-const input=document.getElementById('chatInput');
-const msg=input.value.trim();
-if(!msg)return;
-const container=document.getElementById('chatMessages');
-container.innerHTML+=`
-<div class="flex items-start gap-3 flex-row-reverse fade-in">
-<div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:var(--border)">
-<svg class="w-4 h-4" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-</div>
-<div class="rounded-2xl rounded-tl-sm px-4 py-3 max-w-[80%]" style="background:var(--primary)">
-<p class="text-sm text-white">${msg}</p>
-</div>
-</div>
-`;
-input.value='';
-container.scrollTop=container.scrollHeight;
-setTimeout(()=>{
-container.innerHTML+=`
-<div class="flex items-start gap-3 fade-in">
-<div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">
-<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-</div>
-<div class="rounded-2xl rounded-tr-sm px-4 py-3 max-w-[80%]" style="background:var(--bg-page)">
-<p class="text-sm" style="color:var(--text-main)">شكراً لتواصلك! 💬 سيتم الرد عليك من قبل أحد المختصين قريباً.</p>
-</div>
-</div>
-`;
-container.scrollTop=container.scrollHeight;
-},1500);
+async function sendUserChatMessage() {
+  const input = document.getElementById('userChatInput');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text || !currentUser?.uid) return;
+
+  input.value = '';
+  const now = Date.now();
+  const timeLabel = new Date(now).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+
+  try {
+    const chatRef = fbDb.collection('chats').doc(currentUser.uid);
+    await chatRef.set({
+      userId: currentUser.uid,
+      userName: currentUser.name || 'مستخدم',
+      userPhone: currentUser.phone || '',
+      userAvatar: currentUser.avatar || null,
+      lastMessage: text,
+      lastTime: now,
+      unreadByAdmin: true
+    }, { merge: true });
+
+    await chatRef.collection('messages').add({
+      sender: 'user',
+      text,
+      createdAt: now,
+      timeLabel
+    });
+  } catch (err) {
+    console.error('Send message error:', err);
+    showToast('⚠️ تعذر إرسال الرسالة، تأكد من تحديث قواعد Firestore');
+  }
 }
-
-
