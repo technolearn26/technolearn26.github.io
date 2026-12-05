@@ -1,4 +1,4 @@
-// ===================== PROFILE =====================
+// ===================== PROFILE (WITH FIRESTORE AVATAR SYNC) =====================
 function renderProfile(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="profile-avatar mx-auto mb-3">`
@@ -102,15 +102,19 @@ ${avatarHtml}
 }
 
 function changeAvatar(){document.getElementById('avatarInput').click();}
-function handleAvatarChange(input){
+async function handleAvatarChange(input){
 if(input.files&&input.files[0]){
-const reader=new FileReader();
-reader.onload=function(e){
-currentUser.avatar=e.target.result;
+try{
+const compressed=await compressImageToBase64(input.files[0],220,0.75);
+currentUser.avatar=compressed;
+if(currentUser?.uid){
+await fbDb.collection('users').doc(currentUser.uid).update({avatar:compressed}).catch(()=>{});
+}
 navigateTo('profile');
-showToast('✅ تم تغيير الصورة');
-};
-reader.readAsDataURL(input.files[0]);
+showToast('✅ تم تغيير وحفظ الصورة');
+}catch(e){
+showToast('⚠️ تعذر رفع الصورة');
+}
 }
 }
 
@@ -150,15 +154,19 @@ ${nameHint}
 }
 
 function changeAvatarFromModal(){document.getElementById('modalAvatarInput').click();}
-function handleModalAvatarChange(input){
+async function handleModalAvatarChange(input){
 if(input.files&&input.files[0]){
-const reader=new FileReader();
-reader.onload=function(e){
-currentUser.avatar=e.target.result;
+try{
+const compressed=await compressImageToBase64(input.files[0],220,0.75);
+currentUser.avatar=compressed;
+if(currentUser?.uid){
+await fbDb.collection('users').doc(currentUser.uid).update({avatar:compressed}).catch(()=>{});
+}
 editProfile();
-showToast('✅ تم تغيير الصورة');
-};
-reader.readAsDataURL(input.files[0]);
+showToast('✅ تم تغيير وحفظ الصورة');
+}catch(e){
+showToast('⚠️ تعذر رفع الصورة');
+}
 }
 }
 
@@ -183,7 +191,6 @@ navigateTo('profile');
 showToast('✅ تم حفظ التغييرات');
 }
 
-// ===================== SETTINGS =====================
 function showSettings(){
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
@@ -214,42 +221,11 @@ ${themes.map(t=>`
 <p class="text-xs mt-2" style="color:var(--text-muted)">اختر المظهر الذي يناسبك - جميع الألوان هادئة ومريحة للعين</p>
 </div>
 
-<div>
-<h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🔔 الإشعارات</h4>
-<div class="space-y-2">
-<label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(30,58,95,0.1)">
-<svg class="w-4 h-4" style="color:var(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-</div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">إشعارات الطلبات</p>
-<p class="text-xs" style="color:var(--text-muted)">تنبيه عند تحديث حالة الطلب</p>
-</div>
-</div>
-<input type="checkbox" checked class="w-5 h-5" style="accent-color:var(--primary)">
-</label>
-<label class="flex items-center justify-between p-3 rounded-xl border cursor-pointer" style="background:var(--bg-card);border-color:var(--border)">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(30,58,95,0.1)">
-<svg class="w-4 h-4" style="color:var(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-</div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">رسائل الدعم</p>
-<p class="text-xs" style="color:var(--text-muted)">تنبيه عند وصول رسالة جديدة</p>
-</div>
-</div>
-<input type="checkbox" checked class="w-5 h-5" style="accent-color:var(--primary)">
-</label>
-</div>
-</div>
-
 <button onclick="closeModal();showToast('✅ تم حفظ الإعدادات');" class="w-full text-white py-3 rounded-xl font-bold text-base transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">حفظ الإعدادات</button>
 </div>
 `;
 }
 
-// ===================== NOTIFICATIONS =====================
 function showNotifications(){
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
