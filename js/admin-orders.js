@@ -1,4 +1,4 @@
-// ===================== ADMIN ORDERS =====================
+// ===================== ADMIN ORDERS (WITH FIRESTORE + DELETE) =====================
 function renderAdminOrders(filter='all'){
 const container=document.getElementById('adminOrdersList');
 if(!container)return;
@@ -35,6 +35,8 @@ ${order.paid?'<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emera
 </div>
 <h4 class="font-bold text-sm" style="color:var(--text-main)">${order.title}</h4>
 <p class="text-xs mt-0.5" style="color:var(--text-muted)">${service?.title||''} • ${order.date}</p>
+${order.userName?`<p class="text-xs mt-1 font-medium" style="color:var(--primary)">👤 ${order.userName} ${order.userPhone?'('+order.userPhone+')':''}</p>`:''}
+${order.details?`<p class="text-xs mt-1 p-2 rounded-lg" style="background:var(--bg-page);color:var(--text-muted)">${order.details}</p>`:''}
 </div>
 <div class="text-left">
 <p class="text-lg font-black" style="color:var(--text-main)">${order.price.toLocaleString()} <span class="text-xs font-normal" style="color:var(--text-muted)">${CURRENCY}</span></p>
@@ -58,11 +60,12 @@ ${step.done?'✓':'○'} ${step.label}
 `).join('')}
 </div>
 
-<div class="flex items-center gap-2 pt-3 border-t" style="border-color:var(--border)">
-<button onclick="updateOrderStatus('${order.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(30,58,95,0.05);color:var(--primary)">تحديث الحالة</button>
-<button onclick="sendClientMessage('${order.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">رسالة للعميل</button>
-${order.status==='completed'&&!order.paid?`<button onclick="markAsPaid('${order.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(16,185,129,0.05);color:#059669">تأكيد الدفع</button>`:''}
-${order.status==='completed'&&order.paid?`<button onclick="uploadFile('${order.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(139,92,246,0.05);color:#7c3aed">رفع الملف</button>`:''}
+<div class="flex items-center gap-2 pt-3 border-t flex-wrap" style="border-color:var(--border)">
+<button onclick="updateOrderStatus('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(30,58,95,0.05);color:var(--primary)">تحديث الحالة</button>
+<button onclick="sendClientMessage('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">رسالة</button>
+${order.status==='completed'&&!order.paid?`<button onclick="markAsPaid('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(16,185,129,0.05);color:#059669">تأكيد الدفع</button>`:''}
+${order.status==='completed'&&order.paid?`<button onclick="uploadFile('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(139,92,246,0.05);color:#7c3aed">رفع الملف</button>`:''}
+<button onclick="deleteOrder('${order.id}')" class="py-2 px-3 rounded-xl text-xs font-bold transition-all hover:opacity-80 bg-red-50 text-red-600">🗑️ حذف</button>
 </div>
 </div>
 `;
@@ -94,7 +97,7 @@ function filterAdminOrders(){
 renderAdminOrders(document.getElementById('adminOrderFilter').value);
 }
 
-function toggleStep(orderId,stepIndex){
+async function toggleStep(orderId,stepIndex){
 const order=orders.find(o=>o.id===orderId);
 if(!order)return;
 order.steps[stepIndex].done=!order.steps[stepIndex].done;
@@ -104,6 +107,13 @@ order.progress=Math.round((doneSteps/order.steps.length)*100);
 if(doneSteps===order.steps.length)order.status='completed';
 else if(doneSteps>0)order.status='in_progress';
 else order.status='pending';
+
+await fbDb.collection('orders').doc(orderId).update({
+steps:order.steps,
+progress:order.progress,
+status:order.status
+}).catch(()=>{});
+
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 showToast('✅ تم تحديث الخطوة');
 }
@@ -138,24 +148,44 @@ body.innerHTML=`
 `;
 }
 
-function setOrderStatus(orderId,status){
+async function setOrderStatus(orderId,status){
 const order=orders.find(o=>o.id===orderId);
 if(!order)return;
 order.status=status;
 if(status==='completed')order.progress=100;
 else if(status==='in_progress')order.progress=50;
 else order.progress=0;
+
+await fbDb.collection('orders').doc(orderId).update({
+status:order.status,
+progress:order.progress
+}).catch(()=>{});
+
 closeModal();
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 showToast('✅ تم تحديث الحالة');
 }
 
-function markAsPaid(orderId){
+async function markAsPaid(orderId){
 const order=orders.find(o=>o.id===orderId);
 if(!order)return;
 order.paid=true;
+await fbDb.collection('orders').doc(orderId).update({paid:true}).catch(()=>{});
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 showToast('✅ تم تأكيد الدفع');
+}
+
+async function deleteOrder(orderId){
+if(!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً؟'))return;
+try{
+await fbDb.collection('orders').doc(orderId).delete();
+orders=orders.filter(o=>o.id!==orderId);
+renderAdminDashboard();
+showToast('🗑️ تم حذف الطلب بنجاح');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر حذف الطلب، تحقق من قواعد Firestore');
+}
 }
 
 function sendClientMessage(orderId){
@@ -208,9 +238,12 @@ body.innerHTML=`
 `;
 }
 
-function confirmUpload(orderId){
+async function confirmUpload(orderId){
 const order=orders.find(o=>o.id===orderId);
-if(order)order.downloadUrl='#';
+if(order){
+order.downloadUrl='#';
+await fbDb.collection('orders').doc(orderId).update({downloadUrl:'#'}).catch(()=>{});
+}
 closeModal();
 showToast('📤 تم رفع الملف وإرسال إشعار للعميل');
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
@@ -264,4 +297,3 @@ if(!input.value.trim())return;
 showToast('✅ تم إرسال الرد');
 input.value='';
 }
-
