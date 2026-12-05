@@ -1,4 +1,4 @@
-// ===================== HOME =====================
+// ===================== HOME (BANNER CONTROL + TECHNO CIRCULAR PAGES) =====================
 function renderHome(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/30">`
@@ -6,30 +6,55 @@ const avatarHtml=currentUser?.avatar
 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
 </div>`;
 
-const adSlides=services.slice(0,4).map((s,i)=>`
+const activeBanners=(bannerImages&&bannerImages.length>0)
+?bannerImages
+:services.slice(0,4).map(s=>({title:s.title,subtitle:s.desc,price:s.price,image:s.image,color:s.color,icon:s.icon}));
+
+const bannerHtml=bannerEnabled?`
+<div class="ad-carousel mb-6 shadow-xl" style="box-shadow:0 10px 40px rgba(30,58,95,0.15);">
+<div class="ad-carousel-track" id="adCarouselTrack">
+${activeBanners.map(b=>`
 <div class="ad-carousel-slide relative">
-<img src="${s.image}" class="w-full h-40 object-cover" alt="${s.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex flex-col justify-end p-4" style="display:none">
-<div class="w-full h-40 bg-gradient-to-br ${s.color} rounded-2xl flex items-center justify-center">
-<svg class="w-16 h-16 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
-</div>
-</div>
+<img src="${b.image}" class="w-full h-40 object-cover" alt="${b.title||''}">
+<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
 <div class="absolute bottom-0 left-0 right-0 p-4">
-<h3 class="text-white font-bold text-lg">${s.title}</h3>
-<p class="text-white/80 text-sm">${s.desc}</p>
-<p class="text-amber-300 font-bold text-sm mt-1">${s.price}</p>
+${b.title?`<h3 class="text-white font-bold text-lg">${b.title}</h3>`:''}
+${b.subtitle?`<p class="text-white/80 text-sm">${b.subtitle}</p>`:''}
+${b.price?`<p class="text-amber-300 font-bold text-sm mt-1">${b.price}</p>`:''}
 </div>
 </div>
-`).join('');
+`).join('')}
+</div>
+</div>
+<div class="ad-carousel-dots mb-6">
+${activeBanners.map((_,i)=>`<div class="ad-carousel-dot ${i===0?'active':''}" onclick="goToAdSlide(${i})"></div>`).join('')}
+</div>
+`:'';
+
+const technoHtml=(technoEnabled && technoPages && technoPages.length>0)?`
+<div class="mb-6 fade-in" style="animation-delay:0.35s">
+<div class="flex items-center justify-between mb-1">
+<h3 class="text-base font-bold flex items-center gap-2" style="color:var(--text-main)">
+<span class="w-1.5 h-1.5 rounded-full" style="background:var(--accent)"></span>خدمات Techno
+</h3>
+</div>
+<p class="text-xs mb-3" style="color:var(--text-muted)">صفحات خدمية (اسحب للتمرير)</p>
+<div class="flex items-start gap-4 overflow-x-auto pb-2" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;">
+${technoPages.map(p=>`
+<a href="${p.url||'#'}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 flex flex-col items-center w-20 group text-center">
+<div class="w-16 h-16 rounded-full p-0.5 shadow-md transition-transform group-hover:scale-105" style="background:linear-gradient(135deg,var(--primary),var(--accent));">
+<img src="${p.image||'no.jpg'}" alt="${p.title}" class="w-full h-full rounded-full object-cover bg-white">
+</div>
+<span class="text-[11px] font-bold mt-2 line-clamp-2 leading-tight" style="color:var(--text-main)">${p.title}</span>
+</a>
+`).join('')}
+</div>
+</div>
+`:'';
 
 container.innerHTML=`
 <div class="fade-in">
-<div class="ad-carousel mb-6 shadow-xl" style="box-shadow:0 10px 40px rgba(30,58,95,0.15);">
-<div class="ad-carousel-track" id="adCarouselTrack">${adSlides}</div>
-</div>
-<div class="ad-carousel-dots mb-6">
-${services.slice(0,4).map((_,i)=>`<div class="ad-carousel-dot ${i===0?'active':''}" onclick="goToAdSlide(${i})"></div>`).join('')}
-</div>
+${bannerHtml}
 
 <div class="rounded-3xl p-6 text-white mb-6 shadow-xl" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);box-shadow:0 10px 40px rgba(30,58,95,0.2);">
 <div class="flex items-center justify-between mb-4">
@@ -86,6 +111,8 @@ ${services.map(s=>`
 `).join('')}
 </div>
 
+${technoHtml}
+
 <h3 class="text-base font-bold mb-3 flex items-center gap-2 fade-in" style="animation-delay:0.4s;color:var(--text-main)">
 <span class="w-1.5 h-1.5 rounded-full" style="background:var(--primary)"></span>آخر الطلبات
 </h3>
@@ -113,7 +140,7 @@ ${orders.length>2?`<button onclick="navigateTo('orders')" class="w-full text-cen
 </div>
 </div>
 `;
-startAdCarousel();
+if(bannerEnabled)startAdCarousel();else stopAdCarousel();
 }
 
 function renderOrderCard(order){
@@ -244,21 +271,6 @@ body.innerHTML=`
 <label class="block text-sm font-bold mb-2" style="color:var(--text-main)">الموعد النهائي</label>
 <input type="date" id="formDeadline" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
 </div>
-</div>
-<div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">ملفات مرجعية (اختياري)</label>
-<div class="border-2 border-dashed rounded-xl p-6 text-center hover:border-[var(--primary)] transition-colors cursor-pointer" style="border-color:var(--border)" onclick="document.getElementById('fileInput').click()">
-<svg class="w-8 h-8 mx-auto mb-2" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-<p class="text-sm" style="color:var(--text-muted)">اضغط لرفع الملفات</p>
-<input type="file" id="fileInput" class="hidden" multiple>
-</div>
-</div>
-<div class="rounded-xl p-4 border" style="background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.15)">
-<div class="flex items-center gap-2 mb-1">
-<svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-<p class="font-bold text-amber-800 text-sm">ملاحظة</p>
-</div>
-<p class="text-xs text-amber-700 leading-relaxed">سيتم مراجعة طلبك خلال 24 ساعة وإرسال عرض السعر النهائي عبر الإشعارات.</p>
 </div>
 <button onclick="submitOrder()" class="w-full text-white py-4 rounded-2xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98]" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">إرسال الطلب</button>
 </div>
