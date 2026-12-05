@@ -1,5 +1,5 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN + FIRESTORE SYNC) =====================
-const ADMIN_EMAIL = 'admin@techno.com'; // البريد الخاص بدخول الإدارة
+// ===================== AUTH WITH FIREBASE (USER + ADMIN + WELCOME + NO DUPLICATES) =====================
+const ADMIN_EMAIL = 'admin@techno.com';
 
 async function loadUserOrders(uid) {
   try {
@@ -14,17 +14,32 @@ async function loadUserOrders(uid) {
 
 async function loadAdminData() {
   try {
+    await loadAppSettings();
     const [ordersSnap, usersSnap] = await Promise.all([
       fbDb.collection('orders').get(),
       fbDb.collection('users').get()
     ]);
     orders = ordersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
     orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
     subscribers = usersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
   } catch (err) {
     console.error('Error loading admin data:', err);
   }
+}
+
+function showWelcomePopup(msg) {
+  const modal = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent = '👋 ' + (msg.title || 'مرحباً بك');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  body.innerHTML = `
+  <div class="text-center space-y-4 py-2">
+    <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl" style="background:rgba(30,58,95,0.1)">🎉</div>
+    <p class="text-sm leading-relaxed" style="color:var(--text-main)">${msg.content}</p>
+    <button onclick="closeModal()" class="w-full text-white py-3 rounded-xl font-bold text-sm" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">ابدأ الآن</button>
+  </div>
+  `;
 }
 
 async function enterUserApp(user, data = {}) {
@@ -33,12 +48,13 @@ async function enterUserApp(user, data = {}) {
     await fbAuth.signOut();
     return;
   }
+  await loadAppSettings();
   currentUser = {
     uid: user.uid,
     name: data.name || user.displayName || 'مستخدم',
     phone: data.phone || '',
     email: user.email || data.email || '',
-    avatar: user.photoURL || null,
+    avatar: data.avatar || user.photoURL || null,
     nameEdited: data.nameEdited || false
   };
   await loadUserOrders(user.uid);
@@ -50,6 +66,15 @@ async function enterUserApp(user, data = {}) {
   document.getElementById('bottomNav').classList.remove('hidden');
   loadSavedTheme();
   navigateTo('home');
+
+  // إرسال رسالة الترحيب في أول دخول للمشترك
+  if (!data.welcomeShown) {
+    const activeMsg = welcomeMessages.find(m => m.active);
+    if (activeMsg) {
+      setTimeout(() => showWelcomePopup(activeMsg), 500);
+    }
+    fbDb.collection('users').doc(user.uid).update({ welcomeShown: true }).catch(() => {});
+  }
 }
 
 function showEmailVerificationScreen(email) {
@@ -128,7 +153,6 @@ async function resendVerificationEmail() {
 fbAuth.onAuthStateChanged(async (user) => {
   if (!user) return;
 
-  // التحقق إذا كان الحساب المسجل هو حساب الإدارة
   if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
     isAdmin = true;
     await loadAdminData();
@@ -143,7 +167,6 @@ fbAuth.onAuthStateChanged(async (user) => {
     return;
   }
 
-  // التحقق من تفعيل البريد الإلكتروني للمستخدم العادي
   isAdmin = false;
   if (!user.emailVerified) {
     showEmailVerificationScreen(user.email);
@@ -199,11 +222,13 @@ async function socialLogin(providerName) {
         name: user.displayName || 'مستخدم Google',
         phone: '',
         email: user.email || '',
+        avatar: user.photoURL || null,
         joinDate: new Date().toISOString().split('T')[0],
         orders: 0,
         totalSpent: 0,
         status: 'active',
-        nameEdited: false
+        nameEdited: false,
+        welcomeShown: false
       });
     }
     showToast('🎉 تم تسجيل الدخول عبر Google بنجاح!');
@@ -246,36 +271,53 @@ async function register() {
     return;
   }
 
+  const phoneKey = phone.replace(/\s+/g, '');
+  const nameKey = encodeURIComponent(name.toLowerCase().replace(/\s+/g, ' ').trim());
+
   try {
-    showToast('🔄 جاري إنشاء الحساب...');
+    showToast('🔄 جاري التحقق من البيانات...');
+    // منع تكرار رقم الهاتف والاسم
+    const [phoneDoc, nameDoc] = await Promise.all([
+      fbDb.collection('checks').doc('phone_' + phoneKey).get(),
+      fbDb.collection('checks').doc('name_' + nameKey).get()
+    ]);
+    if (phoneDoc.exists) {
+      showToast('⚠️ رقم الهاتف مسجل بحساب آخر مسبقاً');
+      return;
+    }
+    if (nameDoc.exists) {
+      showToast('⚠️ هذا الاسم مستخدم مسبقاً، اختر اسماً آخر');
+      return;
+    }
+
     const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
     const userData = {
       name,
-      phone,
+      phone: phoneKey,
       email,
+      avatar: null,
       joinDate: new Date().toISOString().split('T')[0],
       orders: 0,
       totalSpent: 0,
       status: 'active',
-      nameEdited: false
+      nameEdited: false,
+      welcomeShown: false
     };
-    try {
-      await fbDb.collection('users').doc(cred.user.uid).set(userData);
-    } catch (dbErr) {
-      console.error('Firestore write error:', dbErr);
-    }
-    try {
-      await cred.user.sendEmailVerification();
-    } catch (mailErr) {
-      console.error('Verification email error:', mailErr);
-    }
+
+    await Promise.all([
+      fbDb.collection('users').doc(cred.user.uid).set(userData),
+      fbDb.collection('checks').doc('phone_' + phoneKey).set({ uid: cred.user.uid }),
+      fbDb.collection('checks').doc('name_' + nameKey).set({ uid: cred.user.uid })
+    ]).catch((dbErr) => console.error('Firestore write error:', dbErr));
+
+    await cred.user.sendEmailVerification().catch((e) => console.error(e));
     showEmailVerificationScreen(email);
     showToast('📧 تم إرسال رابط التفعيل إلى بريدك الإلكتروني');
   } catch (err) {
     if (err.code === 'auth/email-already-in-use') {
       showToast('⚠️ هذا البريد الإلكتروني مسجل مسبقاً');
     } else {
-      showToast('⚠️ تعذر إنشاء الحساب، تأكد من صحة البريد الإلكتروني');
+      showToast('⚠️ تعذر إنشاء الحساب، تأكد من صحة البيانات');
     }
   }
 }
