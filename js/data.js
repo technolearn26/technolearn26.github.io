@@ -71,6 +71,7 @@ let adCarouselInterval = null;
 // ===================== INIT =====================
 setTimeout(()=>{
 document.getElementById('splashScreen').style.display='none';
+if(!fbAuth.currentUser && !isAdmin){
 document.getElementById('authScreen').classList.remove('hidden');
+}
 },2500);
-
