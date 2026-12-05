@@ -1,28 +1,46 @@
-// ===================== AUTH WITH FIREBASE =====================
+// ===================== AUTH WITH FIREBASE (USER + ADMIN) =====================
+const ADMIN_EMAIL = 'admin@techno.com'; // البريد الخاص بدخول الإدارة
+
 fbAuth.onAuthStateChanged(async (user) => {
-  if (user && !isAdmin) {
-    try {
-      const doc = await fbDb.collection('users').doc(user.uid).get();
-      const data = doc.exists ? doc.data() : {};
-      currentUser = {
-        uid: user.uid,
-        name: data.name || user.displayName || 'مستخدم',
-        phone: data.phone || '',
-        email: user.email || data.email || '',
-        avatar: user.photoURL || null,
-        nameEdited: data.nameEdited || false
-      };
-      document.getElementById('splashScreen').style.display = 'none';
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('registerScreen').classList.add('hidden');
-      document.getElementById('otpScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('bottomNav').classList.remove('hidden');
-      loadSavedTheme();
-      navigateTo('home');
-    } catch (err) {
-      console.error(err);
-    }
+  if (!user) return;
+
+  // التحقق إذا كان الحساب المسجل هو حساب الإدارة
+  if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    isAdmin = true;
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('registerScreen').classList.add('hidden');
+    document.getElementById('otpScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.add('hidden');
+    loadSavedTheme();
+    renderAdminDashboard();
+    return;
+  }
+
+  // دخول المستخدم العادي
+  isAdmin = false;
+  try {
+    const doc = await fbDb.collection('users').doc(user.uid).get();
+    const data = doc.exists ? doc.data() : {};
+    currentUser = {
+      uid: user.uid,
+      name: data.name || user.displayName || 'مستخدم',
+      phone: data.phone || '',
+      email: user.email || data.email || '',
+      avatar: user.photoURL || null,
+      nameEdited: data.nameEdited || false
+    };
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('registerScreen').classList.add('hidden');
+    document.getElementById('otpScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    loadSavedTheme();
+    navigateTo('home');
+  } catch (err) {
+    console.error(err);
   }
 });
 
@@ -36,7 +54,11 @@ async function login() {
   try {
     showToast('🔄 جاري تسجيل الدخول...');
     await fbAuth.signInWithEmailAndPassword(email, password);
-    showToast('🎉 مرحباً بك في TECHNOLEARN!');
+    if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      showToast('✅ تم تسجيل الدخول كمسؤول');
+    } else {
+      showToast('🎉 مرحباً بك في TECHNOLEARN!');
+    }
   } catch (err) {
     showToast('⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة');
   }
@@ -90,6 +112,10 @@ async function register() {
 
   if (!name || !phone || !email || !password || !confirmPassword) {
     showToast('⚠️ الرجاء تعبئة جميع الحقول بما فيها البريد الإلكتروني');
+    return;
+  }
+  if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    showToast('⚠️ لا يمكن التسجيل بهذا البريد الإلكتروني');
     return;
   }
   if (password !== confirmPassword) {
@@ -149,6 +175,7 @@ function resendOtp() {
 
 async function logout() {
   await fbAuth.signOut();
+  isAdmin = false;
   currentUser = null;
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
