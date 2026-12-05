@@ -1,88 +1,157 @@
-// ===================== AUTH =====================
-function login(){
-const phone=document.getElementById('authPhone').value;
-const password=document.getElementById('authPassword').value;
-if(!phone||!password){showToast('⚠️ الرجاء إدخال البيانات');return;}
-currentUser={name:'أحمد محمد',phone:phone,email:'ahmed@example.com',avatar:null,nameEdited:false};
-document.getElementById('authScreen').classList.add('hidden');
-document.getElementById('mainApp').classList.remove('hidden');
-document.getElementById('bottomNav').classList.remove('hidden');
-loadSavedTheme();
-navigateTo('home');
-showToast('🎉 مرحباً بك في TECHNOLEARN!');
-}
-function socialLogin(provider){
-showToast('🔄 جاري تسجيل الدخول عبر '+provider+'...');
-setTimeout(()=>{
-currentUser={name:'مستخدم '+provider,phone:'07700000000',email:'user@'+provider+'.com',avatar:null,nameEdited:false};
-document.getElementById('authScreen').classList.add('hidden');
-document.getElementById('mainApp').classList.remove('hidden');
-document.getElementById('bottomNav').classList.remove('hidden');
-loadSavedTheme();
-navigateTo('home');
-showToast('🎉 تم تسجيل الدخول بنجاح!');
-},1500);
-}
-function showRegister(){document.getElementById('authScreen').classList.add('hidden');document.getElementById('registerScreen').classList.remove('hidden');}
-function showLogin(){document.getElementById('registerScreen').classList.add('hidden');document.getElementById('authScreen').classList.remove('hidden');}
-function register(){
-const name=document.getElementById('regName').value.trim();
-const phone=document.getElementById('regPhone').value.trim();
-const email=document.getElementById('regEmail').value.trim();
-const password=document.getElementById('regPassword').value;
-const confirmPassword=document.getElementById('regConfirmPassword').value;
-if(!name||!phone||!password||!confirmPassword){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
-if(password!==confirmPassword){showToast('⚠️ كلمات المرور غير متطابقة');return;}
-if(password.length<6){showToast('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل');return;}
-pendingRegData={name,phone,email:email||'',password};
-document.getElementById('otpPhoneDisplay').textContent=phone;
-document.getElementById('registerScreen').classList.add('hidden');
-document.getElementById('otpScreen').classList.remove('hidden');
-showToast('📱 تم إرسال رمز التحقق إلى واتساب');
-}
-
-// ===================== OTP =====================
-function moveOtp(el,index){
-if(el.value.length===1){
-const inputs=document.querySelectorAll('.otp-input');
-if(index<inputs.length-1)inputs[index+1].focus();
-}
-}
-function moveOtpBack(e,index){
-if(e.key==='Backspace'&&!e.target.value){
-const inputs=document.querySelectorAll('.otp-input');
-if(index>0)inputs[index-1].focus();
-}
-}
-function verifyOtp(){
-const inputs=document.querySelectorAll('.otp-input');
-const code=Array.from(inputs).map(i=>i.value).join('');
-if(code.length!==4){showToast('⚠️ الرجاء إدخال الرمز كاملاً');return;}
-currentUser={name:pendingRegData.name,phone:pendingRegData.phone,email:pendingRegData.email||'',avatar:null,nameEdited:false};
-// Add new subscriber
-subscribers.push({
-id:subscribers.length+1,name:currentUser.name,phone:currentUser.phone,email:currentUser.email||'',
-joinDate:new Date().toISOString().split('T')[0],orders:0,totalSpent:0,status:'active'
+// ===================== AUTH WITH FIREBASE =====================
+fbAuth.onAuthStateChanged(async (user) => {
+  if (user && !isAdmin) {
+    try {
+      const doc = await fbDb.collection('users').doc(user.uid).get();
+      const data = doc.exists ? doc.data() : {};
+      currentUser = {
+        uid: user.uid,
+        name: data.name || user.displayName || 'مستخدم',
+        phone: data.phone || '',
+        email: user.email || data.email || '',
+        avatar: user.photoURL || null,
+        nameEdited: data.nameEdited || false
+      };
+      document.getElementById('splashScreen').style.display = 'none';
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('registerScreen').classList.add('hidden');
+      document.getElementById('otpScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
+      loadSavedTheme();
+      navigateTo('home');
+    } catch (err) {
+      console.error(err);
+    }
+  }
 });
-pendingRegData=null;
-document.getElementById('otpScreen').classList.add('hidden');
-document.getElementById('mainApp').classList.remove('hidden');
-document.getElementById('bottomNav').classList.remove('hidden');
-loadSavedTheme();
-navigateTo('home');
-showToast('🎉 تم إنشاء الحساب بنجاح!');
-// Send welcome message
-setTimeout(()=>{
-const activeMsg=welcomeMessages.find(m=>m.active);
-if(activeMsg)showToast('📩 '+activeMsg.content.substring(0,50)+'...');
-},2000);
-}
-function resendOtp(){showToast('📱 تم إعادة إرسال الرمز');}
-function logout(){
-currentUser=null;
-document.getElementById('mainApp').classList.add('hidden');
-document.getElementById('bottomNav').classList.add('hidden');
-document.getElementById('authScreen').classList.remove('hidden');
-stopAdCarousel();
+
+async function login() {
+  const email = document.getElementById('authPhone').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) {
+    showToast('⚠️ الرجاء إدخال البريد الإلكتروني وكلمة المرور');
+    return;
+  }
+  try {
+    showToast('🔄 جاري تسجيل الدخول...');
+    await fbAuth.signInWithEmailAndPassword(email, password);
+    showToast('🎉 مرحباً بك في TECHNOLEARN!');
+  } catch (err) {
+    showToast('⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  }
 }
 
+async function socialLogin(providerName) {
+  if (providerName !== 'google') {
+    showToast('⚠️ يرجى استخدام Google أو البريد الإلكتروني حالياً');
+    return;
+  }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const res = await fbAuth.signInWithPopup(provider);
+    const user = res.user;
+    const userRef = fbDb.collection('users').doc(user.uid);
+    const snap = await userRef.get();
+    if (!snap.exists) {
+      await userRef.set({
+        name: user.displayName || 'مستخدم Google',
+        phone: '',
+        email: user.email || '',
+        joinDate: new Date().toISOString().split('T')[0],
+        orders: 0,
+        totalSpent: 0,
+        status: 'active',
+        nameEdited: false
+      });
+    }
+    showToast('🎉 تم تسجيل الدخول عبر Google بنجاح!');
+  } catch (err) {
+    showToast('⚠️ تعذر تسجيل الدخول عبر Google');
+  }
+}
+
+function showRegister() {
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('registerScreen').classList.remove('hidden');
+}
+
+function showLogin() {
+  document.getElementById('registerScreen').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+}
+
+async function register() {
+  const name = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+  if (!name || !phone || !email || !password || !confirmPassword) {
+    showToast('⚠️ الرجاء تعبئة جميع الحقول بما فيها البريد الإلكتروني');
+    return;
+  }
+  if (password !== confirmPassword) {
+    showToast('⚠️ كلمات المرور غير متطابقة');
+    return;
+  }
+  if (password.length < 6) {
+    showToast('⚠️ كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+    return;
+  }
+
+  try {
+    showToast('🔄 جاري إنشاء الحساب...');
+    const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+    await fbDb.collection('users').doc(cred.user.uid).set({
+      name,
+      phone,
+      email,
+      joinDate: new Date().toISOString().split('T')[0],
+      orders: 0,
+      totalSpent: 0,
+      status: 'active',
+      nameEdited: false
+    });
+    showToast('🎉 تم إنشاء الحساب وتفعيله بنجاح!');
+  } catch (err) {
+    if (err.code === 'auth/email-already-in-use') {
+      showToast('⚠️ هذا البريد الإلكتروني مسجل مسبقاً');
+    } else {
+      showToast('⚠️ تعذر إنشاء الحساب، تأكد من صحة البريد الإلكتروني');
+    }
+  }
+}
+
+// ===================== OTP (FALLBACK) =====================
+function moveOtp(el, index) {
+  if (el.value.length === 1) {
+    const inputs = document.querySelectorAll('.otp-input');
+    if (index < inputs.length - 1) inputs[index + 1].focus();
+  }
+}
+
+function moveOtpBack(e, index) {
+  if (e.key === 'Backspace' && !e.target.value) {
+    const inputs = document.querySelectorAll('.otp-input');
+    if (index > 0) inputs[index - 1].focus();
+  }
+}
+
+function verifyOtp() {
+  showToast('✅ تم التحقق');
+}
+
+function resendOtp() {
+  showToast('📱 تم إعادة إرسال الرمز');
+}
+
+async function logout() {
+  await fbAuth.signOut();
+  currentUser = null;
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+  stopAdCarousel();
+}
