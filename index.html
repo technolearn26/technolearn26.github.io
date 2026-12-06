@@ -43,18 +43,18 @@
 <input type="email" id="authPhone" class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="email@example.com">
 </div>
 <div>
-<div class="flex items-center justify-between mb-2">
-<label class="text-white/80 text-sm font-medium">كلمة المرور</label>
-<button type="button" onclick="forgotPassword()" class="text-amber-300 hover:text-amber-200 text-xs font-medium">نسيت كلمة المرور؟</button>
-</div>
+<label class="block text-white/80 text-sm font-medium mb-2">كلمة المرور</label>
 <div class="relative">
 <input type="password" id="authPassword" class="w-full px-4 py-3 pl-11 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-amber-400 transition-all text-right" placeholder="••••••••">
 <button type="button" onclick="togglePassword('authPassword', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white p-1" aria-label="إظهار كلمة المرور">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
 </button>
 </div>
+<div class="mt-2 text-left">
+<button type="button" onclick="forgotPassword()" class="text-amber-300 hover:text-amber-200 text-xs font-medium">نسيت كلمة المرور؟</button>
 </div>
-<button onclick="login()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98] mt-2">تسجيل الدخول</button>
+</div>
+<button onclick="login()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98]">تسجيل الدخول</button>
 </div>
 <div class="mt-5 text-center">
 <p class="text-white/60 text-sm">ليس لديك حساب؟ <button onclick="showRegister()" class="text-amber-300 hover:text-amber-200 font-bold">سجل الآن</button></p>
