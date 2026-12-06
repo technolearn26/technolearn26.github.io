@@ -1,4 +1,4 @@
-// ===================== REAL-TIME USER CHAT (FIRESTORE) =====================
+// ===================== REAL-TIME USER CHAT (FIRESTORE + UNREAD SYNC) =====================
 let unsubscribeUserChat = null;
 
 function renderChat(container) {
@@ -7,14 +7,24 @@ function renderChat(container) {
     unsubscribeUserChat = null;
   }
 
+  // تصفير شارة الرسائل غير المقروءة عند فتح المحادثة
+  unreadChatCount = 0;
+  if (typeof updateNotificationBadges === 'function') updateNotificationBadges();
+  if (currentUser?.uid) {
+    fbDb.collection('chats').doc(currentUser.uid).update({ unreadByUser: false }).catch(() => {});
+  }
+
   container.innerHTML = `
   <div class="fade-in flex flex-col" style="height: calc(100vh - 155px);">
-    <div class="rounded-2xl p-4 border mb-3 flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
-      <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">💬</div>
-      <div>
-        <h3 class="font-bold text-sm" style="color:var(--text-main)">الدعم الفني والإدارة</h3>
-        <p class="text-[11px] text-emerald-600 font-medium">متصل — تصلك الردود مباشرة</p>
+    <div class="rounded-2xl p-4 border mb-3 flex items-center justify-between gap-3" style="background:var(--bg-card);border-color:var(--border)">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">💬</div>
+        <div>
+          <h3 class="font-bold text-sm" style="color:var(--text-main)">الدعم الفني والإدارة</h3>
+          <p class="text-[11px] text-emerald-600 font-medium">متصل — تصلك الردود مباشرة</p>
+        </div>
       </div>
+      ${('Notification' in window && Notification.permission !== 'granted') ? `<button onclick="requestBrowserNotifications()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700">🔔 تفعيل التنبيهات</button>` : ''}
     </div>
 
     <div id="userChatMessages" class="flex-1 overflow-y-auto rounded-2xl p-4 border space-y-3 mb-3" style="background:var(--bg-card);border-color:var(--border)">
@@ -32,6 +42,7 @@ function renderChat(container) {
 
   if (!currentUser?.uid) return;
 
+  let firstSnap = true;
   unsubscribeUserChat = fbDb.collection('chats').doc(currentUser.uid)
     .collection('messages')
     .orderBy('createdAt', 'asc')
@@ -40,8 +51,18 @@ function renderChat(container) {
       if (!box) return;
       if (snap.empty) {
         box.innerHTML = '<p class="text-xs text-center py-10" style="color:var(--text-muted)">لا توجد رسائل بعد. اكتب رسالتك وسيرد عليك فريق الإدارة مباشرة.</p>';
+        firstSnap = false;
         return;
       }
+
+      if (!firstSnap) {
+        const lastDoc = snap.docs[snap.docs.length - 1]?.data();
+        if (lastDoc && lastDoc.sender === 'admin' && document.hidden) {
+          triggerSmartNotification('رد جديد من الإدارة', lastDoc.text, 'chat');
+        }
+      }
+      firstSnap = false;
+
       box.innerHTML = snap.docs.map(doc => {
         const m = doc.data();
         const isUser = m.sender === 'user';
@@ -79,7 +100,8 @@ async function sendUserChatMessage() {
       userAvatar: currentUser.avatar || null,
       lastMessage: text,
       lastTime: now,
-      unreadByAdmin: true
+      unreadByAdmin: true,
+      unreadByUser: false
     }, { merge: true });
 
     await chatRef.collection('messages').add({
