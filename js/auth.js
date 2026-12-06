@@ -1,4 +1,4 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN + RESET PASSWORD + EYE TOGGLE) =====================
+// ===================== AUTH WITH FIREBASE (USER + ADMIN + MANUAL ACTIVATION) =====================
 const ADMIN_EMAIL = 'admin@techno.com';
 
 function togglePassword(inputId, btn) {
@@ -142,9 +142,9 @@ function showEmailVerificationScreen(email) {
     </div>
     <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/10 shadow-2xl space-y-3">
       <p class="text-white/80 text-xs leading-relaxed text-center mb-2">
-        افتح رسالة التفعيل في بريدك (أو مجلد Spam) واضغط على الرابط، ثم اضغط زر التحقق أدناه.
+        افتح رسالة التفعيل في بريدك (أو مجلد Spam) واضغط على الرابط، ثم اضغط زر التحقق أدناه، أو اطلب من الإدارة تنشيط حسابك.
       </p>
-      <button onclick="checkEmailVerification()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg">لقد فعّلت بريدي — تحقق الآن</button>
+      <button onclick="checkEmailVerification()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg">تحقق الآن</button>
       <button onclick="resendVerificationEmail()" class="w-full bg-white/10 hover:bg-white/20 text-amber-300 py-3 rounded-xl font-bold text-sm transition-all border border-white/15">إعادة إرسال رابط التفعيل</button>
       <div class="pt-2 text-center">
         <button onclick="logout()" class="text-white/60 hover:text-white text-xs font-medium">تسجيل الخروج / استخدام حساب آخر</button>
@@ -162,12 +162,13 @@ async function checkEmailVerification() {
     showToast('🔄 جاري التحقق من التفعيل...');
     await user.reload();
     const updatedUser = fbAuth.currentUser;
-    if (updatedUser && updatedUser.emailVerified) {
-      let data = {};
-      try {
-        const doc = await fbDb.collection('users').doc(updatedUser.uid).get();
-        if (doc.exists) data = doc.data();
-      } catch (e) {}
+    let data = {};
+    try {
+      const doc = await fbDb.collection('users').doc(updatedUser.uid).get();
+      if (doc.exists) data = doc.data();
+    } catch (e) {}
+
+    if (updatedUser && (updatedUser.emailVerified || data.manualVerified === true)) {
       await enterUserApp(updatedUser, data);
       showToast('🎉 تم تفعيل حسابك بنجاح!');
     } else {
@@ -215,11 +216,6 @@ fbAuth.onAuthStateChanged(async (user) => {
   }
 
   isAdmin = false;
-  if (!user.emailVerified) {
-    showEmailVerificationScreen(user.email);
-    return;
-  }
-
   let data = {};
   try {
     const doc = await fbDb.collection('users').doc(user.uid).get();
@@ -227,6 +223,13 @@ fbAuth.onAuthStateChanged(async (user) => {
   } catch (err) {
     console.error('Firestore read error:', err);
   }
+
+  // السماح بالدخول إذا فعّل المستخدم بريده أو نشّطه الأدمن يدوياً
+  if (!user.emailVerified && data.manualVerified !== true) {
+    showEmailVerificationScreen(user.email);
+    return;
+  }
+
   await enterUserApp(user, data);
 });
 
@@ -239,14 +242,9 @@ async function login() {
   }
   try {
     showToast('🔄 جاري تسجيل الدخول...');
-    const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+    await fbAuth.signInWithEmailAndPassword(email, password);
     if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
       showToast('✅ تم تسجيل الدخول كمسؤول');
-    } else if (!cred.user.emailVerified) {
-      showEmailVerificationScreen(cred.user.email);
-      showToast('📧 يرجى تفعيل بريدك الإلكتروني أولاً');
-    } else {
-      showToast('🎉 مرحباً بك في TECHNOLEARN!');
     }
   } catch (err) {
     showToast('⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة');
@@ -315,6 +313,7 @@ async function register() {
       orders: 0,
       totalSpent: 0,
       status: 'active',
+      manualVerified: false,
       nameEdited: false,
       welcomeShown: false
     };
