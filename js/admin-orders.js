@@ -1,4 +1,4 @@
-// ===================== ADMIN ORDERS (PREVIEW IMAGE + LARGE FILE UPLOAD + LIVE CHATS) =====================
+// ===================== ADMIN ORDERS (PREVIEW IMAGE + LARGE FILE UPLOAD + LIVE CHATS + DELETE CHAT) =====================
 let unsubscribeAdminChatsList = null;
 let unsubscribeAdminChatModal = null;
 let selectedFinalFile = null;
@@ -125,7 +125,6 @@ status:order.status
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 showToast('✅ تم تحديث الخطوة');
 
-// إذا ضغط الأدمن على خطوة التسليم (آخر خطوة) ولم تُرفع صورة للاطمئنان بعد، افتح نافذة إرسال الصورة تلقائياً
 if(stepIndex===order.steps.length-1 && order.steps[stepIndex].done && !order.previewImage){
 setTimeout(()=>showPreviewUploadModal(orderId),400);
 }
@@ -306,7 +305,7 @@ reader.onerror=reject;
 reader.readAsDataURL(selectedFinalFile);
 });
 
-const CHUNK_SIZE=500000; // 500 KB per Firestore chunk (يدعم الملفات الكبيرة مجاناً)
+const CHUNK_SIZE=500000;
 const totalChunks=Math.ceil(dataUrl.length/CHUNK_SIZE);
 const chunksCol=fbDb.collection('orders').doc(orderId).collection('chunks');
 
@@ -343,7 +342,7 @@ showToast('⚠️ تعذر رفع الملف، تأكد من تحديث قواع
 }
 }
 
-// ===================== LIVE ADMIN CHATS =====================
+// ===================== LIVE ADMIN CHATS + DELETE CHAT =====================
 function renderAdminChats(){
 if(unsubscribeAdminChatsList){unsubscribeAdminChatsList();unsubscribeAdminChatsList=null;}
 const container=document.getElementById('adminChatsList');
@@ -383,7 +382,7 @@ const avatarEl=c.userAvatar
 :`<div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,58,95,0.1)"><span class="text-sm font-bold" style="color:var(--primary)">${(c.userName||'ع').charAt(0)}</span></div>`;
 const timeStr=c.lastTime?new Date(c.lastTime).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}):'';
 return `
-<div class="border rounded-2xl p-4 flex items-start gap-3 cursor-pointer hover:opacity-80 transition-all" style="background:var(--bg-card);border-color:var(--border)" onclick="openAdminChat('${doc.id}')">
+<div class="border rounded-2xl p-4 flex items-center gap-3 cursor-pointer hover:opacity-90 transition-all" style="background:var(--bg-card);border-color:var(--border)" onclick="openAdminChat('${doc.id}')">
 ${avatarEl}
 <div class="flex-1 min-w-0">
 <div class="flex items-center justify-between">
@@ -393,12 +392,28 @@ ${avatarEl}
 <p class="text-xs truncate mt-0.5" style="color:var(--text-muted)">${c.lastMessage||''}</p>
 ${c.unreadByAdmin?'<span class="inline-block w-2 h-2 bg-red-500 rounded-full mt-1"></span>':''}
 </div>
+<button onclick="event.stopPropagation();deleteAdminChat('${doc.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 flex-shrink-0">🗑️ حذف</button>
 </div>
 `;
 }).join('');
 },(err)=>{
 console.error('Admin chats error:',err);
 });
+}
+
+async function deleteAdminChat(userId){
+if(!confirm('هل أنت متأكد من حذف هذه المحادثة وجميع رسائلها نهائياً؟'))return;
+try{
+const chatRef=fbDb.collection('chats').doc(userId);
+const msgsSnap=await chatRef.collection('messages').get();
+const deletes=msgsSnap.docs.map(d=>d.ref.delete());
+await Promise.all(deletes);
+await chatRef.delete();
+showToast('🗑️ تم حذف المحادثة بنجاح');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر حذف المحادثة');
+}
 }
 
 function openAdminChat(userId){
