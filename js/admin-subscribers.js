@@ -1,4 +1,4 @@
-// ===================== ADMIN SUBSCRIBERS (AVATAR + FIRESTORE + DELETE) =====================
+// ===================== ADMIN SUBSCRIBERS (AVATAR + PASSWORD RESET + FIRESTORE + DELETE) =====================
 function renderAdminSubscribers(){
 const container=document.getElementById('adminSubscribersList');
 if(!container)return;
@@ -26,19 +26,33 @@ ${avatarEl}
 </div>
 <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${sub.status==='active'?'bg-emerald-50 text-emerald-600':'bg-red-50 text-red-600'}">${sub.status==='active'?'✓ نشط':'✗ محظور'}</span>
 </div>
+<div class="flex items-center justify-between text-xs mb-3 p-2.5 rounded-xl" style="background:var(--bg-page)">
+<span style="color:var(--text-muted)">كلمة المرور: <strong class="font-mono" style="color:var(--text-main)">••••••••</strong> <span class="text-[10px]">(محمية بتشفير Firebase)</span></span>
+<button onclick="sendAdminPasswordReset('${sub.email||''}')" class="text-[11px] font-bold text-amber-600 hover:underline">🔑 إرسال رابط تغيير</button>
+</div>
 <div class="flex items-center gap-4 text-xs mb-3">
 <span style="color:var(--text-muted)"><strong style="color:var(--text-main)">${sub.orders||0}</strong> طلب</span>
 <span style="color:var(--text-muted)"><strong style="color:var(--text-main)">${(sub.totalSpent||0).toLocaleString()}</strong> ${CURRENCY}</span>
 </div>
 <div class="flex items-center gap-2 pt-3 border-t flex-wrap" style="border-color:var(--border)">
 <button onclick="editSubscriber('${sub.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(30,58,95,0.05);color:var(--primary)">تعديل</button>
-<button onclick="sendSubscriberMessage('${sub.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">رسالة</button>
+<button onclick="openAdminChat('${sub.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">رسالة</button>
 <button onclick="toggleSubscriberStatus('${sub.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80 ${sub.status==='active'?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-600'}">${sub.status==='active'?'حظر':'تفعيل'}</button>
 <button onclick="deleteSubscriber('${sub.id}')" class="py-2 px-3 rounded-xl text-xs font-bold transition-all hover:opacity-80 bg-red-600 text-white">🗑️ حذف المشترك</button>
 </div>
 </div>
 `;
 }).join('');
+}
+
+async function sendAdminPasswordReset(email){
+if(!email){showToast('⚠️ لا يوجد بريد إلكتروني لهذا المشترك');return;}
+try{
+await fbAuth.sendPasswordResetEmail(email);
+showToast('📧 تم إرسال رابط تغيير كلمة المرور إلى '+email);
+}catch(err){
+showToast('⚠️ تعذر إرسال رابط التغيير');
+}
 }
 
 function editSubscriber(id){
@@ -83,48 +97,6 @@ email:sub.email
 closeModal();
 renderAdminSubscribers();
 showToast('✅ تم تحديث بيانات المشترك');
-}
-
-function sendSubscriberMessage(id){
-const sub=subscribers.find(s=>s.id===id);
-if(!sub)return;
-const modal=document.getElementById('modalOverlay');
-const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='📩 رسالة لـ '+(sub.name||'المشترك');
-modal.classList.remove('hidden');
-modal.classList.add('flex');
-
-body.innerHTML=`
-<div class="space-y-4">
-<div class="flex items-center gap-3 pb-3 border-b" style="border-color:var(--border)">
-<div class="w-10 h-10 rounded-full flex items-center justify-center" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">
-<span class="text-sm font-bold text-white">${(sub.name||'م').charAt(0)}</span>
-</div>
-<div>
-<p class="font-bold text-sm" style="color:var(--text-main)">${sub.name||''}</p>
-<p class="text-xs" style="color:var(--text-muted)">${sub.phone||''}</p>
-</div>
-</div>
-<div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">نص الرسالة</label>
-<textarea id="subMsgText" rows="4" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none resize-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="اكتب رسالتك..."></textarea>
-</div>
-<div class="flex gap-2 flex-wrap">
-<button onclick="quickSubMessage('مرحباً! شكراً لثقتك بـ TECHNOLEARN')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">👋 ترحيب</button>
-<button onclick="quickSubMessage('طلبك قيد التنفيذ وسيتم التسليم قريباً')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">⏳ تحديث</button>
-<button onclick="quickSubMessage('تم اكتمال طلبك! يرجى مراجعة صفحة الدفع')" class="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:opacity-80" style="background:var(--bg-page);color:var(--text-muted)">✅ اكتمال</button>
-</div>
-<button onclick="sendSubMessageConfirm('${id}')" class="w-full text-white py-3 rounded-xl font-bold text-sm transition-all shadow-lg" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">إرسال الرسالة</button>
-</div>
-`;
-}
-
-function quickSubMessage(text){document.getElementById('subMsgText').value=text;}
-function sendSubMessageConfirm(id){
-const text=document.getElementById('subMsgText').value.trim();
-if(!text){showToast('⚠️ الرجاء كتابة رسالة');return;}
-closeModal();
-showToast('✅ تم إرسال الرسالة للمشترك');
 }
 
 async function toggleSubscriberStatus(id){
