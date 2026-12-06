@@ -1,5 +1,49 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN + WELCOME + NO DUPLICATES) =====================
+// ===================== AUTH WITH FIREBASE (USER + ADMIN + RESET PASSWORD + EYE TOGGLE) =====================
 const ADMIN_EMAIL = 'admin@techno.com';
+
+function togglePassword(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isHidden = input.type === 'password';
+  input.type = isHidden ? 'text' : 'password';
+  if (btn) {
+    btn.innerHTML = isHidden
+      ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>'
+      : '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>';
+  }
+}
+
+function forgotPassword() {
+  const prefill = document.getElementById('authPhone')?.value.trim() || '';
+  const modal = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent = '🔑 استعادة كلمة المرور';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  body.innerHTML = `
+  <div class="space-y-4">
+    <p class="text-sm" style="color:var(--text-muted)">أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً لإعادة تعيين كلمة المرور:</p>
+    <input type="email" id="resetEmailInput" value="${prefill}" class="input-field w-full px-4 py-3 border rounded-xl text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="email@example.com">
+    <button onclick="sendPasswordReset()" class="w-full text-white py-3 rounded-xl font-bold text-sm shadow-lg" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">إرسال رابط الاستعادة</button>
+  </div>
+  `;
+}
+
+async function sendPasswordReset() {
+  const email = document.getElementById('resetEmailInput')?.value.trim();
+  if (!email) {
+    showToast('⚠️ أدخل البريد الإلكتروني أولاً');
+    return;
+  }
+  try {
+    await fbAuth.sendPasswordResetEmail(email);
+    closeModal();
+    showToast('📧 تم إرسال رابط تغيير كلمة المرور إلى بريدك');
+  } catch (err) {
+    showToast('⚠️ تعذر الإرسال، تأكد من صحة البريد الإلكتروني');
+  }
+}
 
 async function loadUserOrders(uid) {
   try {
@@ -67,7 +111,6 @@ async function enterUserApp(user, data = {}) {
   loadSavedTheme();
   navigateTo('home');
 
-  // إرسال رسالة الترحيب في أول دخول للمشترك
   if (!data.welcomeShown) {
     const activeMsg = welcomeMessages.find(m => m.active);
     if (activeMsg) {
@@ -151,7 +194,11 @@ async function resendVerificationEmail() {
 }
 
 fbAuth.onAuthStateChanged(async (user) => {
-  if (!user) return;
+  if (!user) {
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('authScreen').classList.remove('hidden');
+    return;
+  }
 
   if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
     isAdmin = true;
@@ -206,37 +253,6 @@ async function login() {
   }
 }
 
-async function socialLogin(providerName) {
-  if (providerName !== 'google') {
-    showToast('⚠️ يرجى استخدام Google أو البريد الإلكتروني حالياً');
-    return;
-  }
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const res = await fbAuth.signInWithPopup(provider);
-    const user = res.user;
-    const userRef = fbDb.collection('users').doc(user.uid);
-    const snap = await userRef.get();
-    if (!snap.exists) {
-      await userRef.set({
-        name: user.displayName || 'مستخدم Google',
-        phone: '',
-        email: user.email || '',
-        avatar: user.photoURL || null,
-        joinDate: new Date().toISOString().split('T')[0],
-        orders: 0,
-        totalSpent: 0,
-        status: 'active',
-        nameEdited: false,
-        welcomeShown: false
-      });
-    }
-    showToast('🎉 تم تسجيل الدخول عبر Google بنجاح!');
-  } catch (err) {
-    showToast('⚠️ تعذر تسجيل الدخول عبر Google');
-  }
-}
-
 function showRegister() {
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('registerScreen').classList.remove('hidden');
@@ -276,7 +292,6 @@ async function register() {
 
   try {
     showToast('🔄 جاري التحقق من البيانات...');
-    // منع تكرار رقم الهاتف والاسم
     const [phoneDoc, nameDoc] = await Promise.all([
       fbDb.collection('checks').doc('phone_' + phoneKey).get(),
       fbDb.collection('checks').doc('name_' + nameKey).get()
