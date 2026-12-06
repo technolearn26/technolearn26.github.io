@@ -1,4 +1,4 @@
-// ===================== PROFILE (WITH FIRESTORE AVATAR SYNC) =====================
+// ===================== PROFILE (WITH NOTIFICATIONS CENTER & AVATAR SYNC) =====================
 function renderProfile(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="profile-avatar mx-auto mb-3">`
@@ -69,7 +69,7 @@ ${avatarHtml}
 </div>
 <div class="flex-1">
 <p class="font-bold text-sm" style="color:var(--text-main)">تعديل الملف الشخصي</p>
-<p class="text-xs" style="color:var(--text-muted)">تغيير الاسم والصورة والبريد</p>
+<p class="text-xs" style="color:var(--text-muted)">تغيير الاسم والصورة والهاتف</p>
 </div>
 <svg class="w-5 h-5" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
 </button>
@@ -78,8 +78,8 @@ ${avatarHtml}
 <svg class="w-5 h-5" style="color:var(--primary)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
 </div>
 <div class="flex-1">
-<p class="font-bold text-sm" style="color:var(--text-main)">الإعدادات</p>
-<p class="text-xs" style="color:var(--text-muted)">المظهر والإشعارات والخصوصية</p>
+<p class="font-bold text-sm" style="color:var(--text-main)">الإعدادات والتنبيهات</p>
+<p class="text-xs" style="color:var(--text-muted)">المظهر وإشعارات المتصفح</p>
 </div>
 <svg class="w-5 h-5" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
 </button>
@@ -194,7 +194,7 @@ showToast('✅ تم حفظ التغييرات');
 function showSettings(){
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='⚙️ الإعدادات';
+document.getElementById('modalTitle').textContent='⚙️ الإعدادات والتنبيهات';
 modal.classList.remove('hidden');
 modal.classList.add('flex');
 
@@ -206,8 +206,17 @@ const themes=[
 {id:'midnight',name:'منتصف الليل',colors:'from-slate-700 to-slate-900',preview:'#1e293b'}
 ];
 
+const notifPerm=('Notification' in window)?Notification.permission:'unsupported';
+
 body.innerHTML=`
 <div class="space-y-6">
+<div>
+<h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🔔 إشعارات المتصفح</h4>
+<button onclick="requestBrowserNotifications()" class="w-full py-3 rounded-xl text-sm font-bold border transition-all ${notifPerm==='granted'?'bg-emerald-50 text-emerald-700 border-emerald-200':'bg-amber-50 text-amber-700 border-amber-200'}">
+${notifPerm==='granted'?'✅ الإشعارات مفعّلة على هذا الجهاز':'🔔 اضغط لتفعيل إشعارات المتصفح'}
+</button>
+</div>
+
 <div>
 <h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🎨 المظهر</h4>
 <div class="grid grid-cols-5 gap-2">
@@ -232,13 +241,26 @@ const body=document.getElementById('modalBody');
 document.getElementById('modalTitle').textContent='🔔 الإشعارات';
 modal.classList.remove('hidden');
 modal.classList.add('flex');
-document.getElementById('notifBadge').classList.add('hidden');
 
-body.innerHTML=orders.length===0
-?'<p class="text-sm text-center py-8" style="color:var(--text-muted)">لا توجد إشعارات جديدة</p>'
-:`<div class="space-y-3">${orders.slice(0,5).map(o=>`
-<div class="rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(59,130,246,0.05);border-color:rgba(59,130,246,0.15)">
-<div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(59,130,246,0.1)">
+const notifPerm=('Notification' in window)?Notification.permission:'unsupported';
+const permBtn=(notifPerm!=='granted'&&notifPerm!=='unsupported')
+?`<button onclick="requestBrowserNotifications()" class="w-full mb-3 py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">🔔 فعّل إشعارات المتصفح لتصلك التنبيهات فوراً</button>`
+:'';
+
+const liveHtml=liveNotifications.map(n=>`
+<div onclick="closeModal();navigateTo('${n.targetScreen||'home'}')" class="cursor-pointer rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-amber-100 text-amber-700">🔔</div>
+<div class="flex-1">
+<p class="font-bold text-sm" style="color:var(--text-main)">${n.title}</p>
+<p class="text-xs mt-0.5" style="color:var(--text-muted)">${n.body}</p>
+<p class="text-[10px] mt-1" style="color:var(--text-muted)">${n.time}</p>
+</div>
+</div>
+`).join('');
+
+const ordersHtml=orders.slice(0,4).map(o=>`
+<div onclick="closeModal();navigateTo('orders')" class="cursor-pointer rounded-2xl p-4 border flex items-start gap-3" style="background:rgba(59,130,246,0.05);border-color:rgba(59,130,246,0.15)">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(59,130,246,0.1)">
 <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
 </div>
 <div class="flex-1">
@@ -247,5 +269,9 @@ body.innerHTML=orders.length===0
 <p class="text-[10px] mt-1" style="color:var(--text-muted)">${o.date}</p>
 </div>
 </div>
-`).join('')}</div>`;
+`).join('');
+
+body.innerHTML=permBtn+(liveHtml||ordersHtml?`<div class="space-y-3">${liveHtml}${ordersHtml}</div>`:'<p class="text-sm text-center py-8" style="color:var(--text-muted)">لا توجد إشعارات جديدة</p>');
+liveNotifications=[];
+updateNotificationBadges();
 }
