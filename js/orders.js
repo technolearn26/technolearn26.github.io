@@ -1,4 +1,4 @@
-// ===================== ORDERS =====================
+// ===================== ORDERS (PREVIEW IMAGE + REAL CHUNKED FILE DOWNLOAD) =====================
 function renderOrders(container){
 container.innerHTML=`
 <div class="fade-in">
@@ -67,6 +67,14 @@ ${step.time?`<p class="text-xs mt-0.5" style="color:var(--text-muted)">${step.ti
 </div>
 </div>
 
+${order.previewImage?`
+<div class="rounded-2xl p-4 border" style="background:rgba(59,130,246,0.05);border-color:rgba(59,130,246,0.18)">
+<p class="font-bold text-sm mb-2" style="color:var(--primary)">📸 صورة للاطمئنان من الإدارة</p>
+<img src="${order.previewImage}" class="w-full max-h-64 object-contain rounded-xl border bg-white" style="border-color:var(--border)">
+<p class="text-[11px] mt-2" style="color:var(--text-muted)">تم إنجاز عملك — أكمل دفع المبلغ لتحميل الملف النهائي كاملاً.</p>
+</div>
+`:''}
+
 <div class="rounded-2xl p-5 border" style="background:var(--bg-page);border-color:var(--border)">
 <div class="flex items-center justify-between mb-3">
 <span class="text-sm" style="color:var(--text-muted)">المبلغ الإجمالي</span>
@@ -101,13 +109,15 @@ ${isCompleted&&isPaid?`
 </div>
 <div>
 <p class="font-bold text-emerald-800 text-sm">تم الدفع بنجاح!</p>
-<p class="text-xs text-emerald-600">يمكنك الآن تحميل الملف</p>
+<p class="text-xs text-emerald-600">${order.fileName?'الملف جاهز: '+order.fileName:'بانتظار رفع الملف النهائي من الإدارة'}</p>
 </div>
 </div>
+${order.fileName?`
 <button onclick="downloadFile('${order.id}')" class="download-btn w-full text-white py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-3">
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
 تحميل الملف الآن
 </button>
+`:'<p class="text-xs text-center text-slate-500">سيظهر زر التحميل فور رفع الإدارة للملف النهائي</p>'}
 </div>
 `:''}
 </div>
@@ -212,9 +222,10 @@ setTimeout(()=>{showCompletionNotification(orderId);},500);
 }
 
 function showCompletionNotification(orderId){
+const order=orders.find(o=>o.id===orderId);
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='🎉 اكتمل طلبك!';
+document.getElementById('modalTitle').textContent='🎉 تم الدفع بنجاح!';
 modal.classList.remove('hidden');
 modal.classList.add('flex');
 
@@ -240,26 +251,43 @@ body.innerHTML=`
 </svg>
 </div>
 <div>
-<h3 class="text-2xl font-black mb-2" style="color:var(--text-main)">تم اكتمال طلبك!</h3>
-<p style="color:var(--text-muted)">تم تسديد المبلغ بنجاح. يمكنك الآن تحميل الملف.</p>
+<h3 class="text-2xl font-black mb-2" style="color:var(--text-main)">تم تسديد المبلغ بنجاح!</h3>
+<p style="color:var(--text-muted)">${order?.fileName?'الملف النهائي جاهز للتحميل الآن.':'سيتم رفع الملف النهائي لك من الإدارة خلال لحظات.'}</p>
 </div>
-<div class="rounded-2xl p-4 border" style="background:rgba(16,185,129,0.05);border-color:rgba(16,185,129,0.15)">
-<p class="text-sm font-medium" style="color:var(--success)">تم إرسال نسخة من الملف إلى واتساب أيضاً</p>
-</div>
+${order?.fileName?`
 <button onclick="downloadFile('${orderId}')" class="download-btn w-full text-white py-4 rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-3">
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
 تحميل الملف الآن
 </button>
+`:''}
 <button onclick="closeModal();navigateTo('orders');" class="text-sm font-medium hover:opacity-80" style="color:var(--text-muted)">العودة للطلبات</button>
 </div>
 `;
 }
 
-function downloadFile(orderId){
-showToast('📥 جاري تحميل الملف...');
-setTimeout(()=>{
-showToast('✅ تم التحميل بنجاح!');
-closeModal();
-navigateTo('orders');
-},1500);
+async function downloadFile(orderId){
+const order=orders.find(o=>o.id===orderId);
+if(!order||!order.fileName){
+showToast('⚠️ لم يتم رفع الملف بعد من الإدارة');
+return;
+}
+showToast('📥 جاري تجهيز وتحميل الملف...');
+try{
+const snap=await fbDb.collection('orders').doc(orderId).collection('chunks').orderBy('index','asc').get();
+if(snap.empty){
+showToast('⚠️ تعذر العثور على أجزاء الملف');
+return;
+}
+const fullDataUrl=snap.docs.map(d=>d.data().data).join('');
+const a=document.createElement('a');
+a.href=fullDataUrl;
+a.download=order.fileName;
+document.body.appendChild(a);
+a.click();
+a.remove();
+showToast('✅ تم تحميل الملف بنجاح!');
+}catch(err){
+console.error(err);
+showToast('⚠️ حدث خطأ أثناء التحميل');
+}
 }
