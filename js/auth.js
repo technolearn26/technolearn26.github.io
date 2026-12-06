@@ -1,5 +1,17 @@
-// ===================== AUTH WITH FIREBASE (USER + ADMIN + MANUAL ACTIVATION) =====================
+// ===================== AUTH WITH FIREBASE + REAL-TIME LISTENERS =====================
 const ADMIN_EMAIL = 'admin@techno.com';
+let unsubscribeUserOrdersLive = null;
+let unsubscribeUserChatSummary = null;
+let unsubscribeAdminOrdersLive = null;
+
+function stopAllRealtimeListeners() {
+  if (unsubscribeUserOrdersLive) { unsubscribeUserOrdersLive(); unsubscribeUserOrdersLive = null; }
+  if (unsubscribeUserChatSummary) { unsubscribeUserChatSummary(); unsubscribeUserChatSummary = null; }
+  if (unsubscribeAdminOrdersLive) { unsubscribeAdminOrdersLive(); unsubscribeAdminOrdersLive = null; }
+  if (typeof unsubscribeUserChat === 'function' && unsubscribeUserChat) { unsubscribeUserChat(); unsubscribeUserChat = null; }
+  if (typeof unsubscribeAdminChatsList === 'function' && unsubscribeAdminChatsList) { unsubscribeAdminChatsList(); unsubscribeAdminChatsList = null; }
+  if (typeof unsubscribeAdminChatModal === 'function' && unsubscribeAdminChatModal) { unsubscribeAdminChatModal(); unsubscribeAdminChatModal = null; }
+}
 
 function togglePassword(inputId, btn) {
   const input = document.getElementById(inputId);
@@ -45,15 +57,81 @@ async function sendPasswordReset() {
   }
 }
 
-async function loadUserOrders(uid) {
-  try {
-    const snap = await fbDb.collection('orders').where('userId', '==', uid).get();
+function startUserRealtimeListeners(uid) {
+  if (unsubscribeUserOrdersLive) unsubscribeUserOrdersLive();
+  if (unsubscribeUserChatSummary) unsubscribeUserChatSummary();
+
+  let firstOrdersLoad = true;
+  const prevOrderState = {};
+
+  unsubscribeUserOrdersLive = fbDb.collection('orders')
+    .where('userId', '==', uid)
+    .onSnapshot((snap) => {
+      orders = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      orders.forEach(o => {
+        const key = o.status + '_' + o.progress + '_' + o.paid + '_' + (o.downloadUrl || '');
+        if (!firstOrdersLoad && prevOrderState[o.id] && prevOrderState[o.id] !== key) {
+          const stText = o.status === 'completed' ? 'اكتمل طلبك!' : 'تحديث جديد (' + o.progress + '%)';
+          triggerSmartNotification('تحديث الطلب: ' + o.title, stText, 'orders');
+        }
+        prevOrderState[o.id] = key;
+      });
+      firstOrdersLoad = false;
+
+      if (currentScreen === 'orders' || currentScreen === 'home') {
+        const content = document.getElementById('appContent');
+        if (content) {
+          if (currentScreen === 'orders') renderOrders(content);
+          else if (currentScreen === 'home') renderHome(content);
+        }
+      }
+    });
+
+  let firstChatLoad = true;
+  let lastSeenTime = 0;
+  unsubscribeUserChatSummary = fbDb.collection('chats').doc(uid).onSnapshot((doc) => {
+    if (!doc.exists) { firstChatLoad = false; return; }
+    const d = doc.data();
+    if (d.unreadByUser && currentScreen !== 'chat') {
+      unreadChatCount = 1;
+      updateNotificationBadges();
+      if (firstChatLoad) {
+        showToast('💬 لديك رسالة غير مقروءة من الإدارة');
+      } else if (d.lastTime && d.lastTime !== lastSeenTime) {
+        triggerSmartNotification('رسالة جديدة من الإدارة', d.lastMessage || 'رد جديد', 'chat');
+      }
+    } else if (!d.unreadByUser) {
+      unreadChatCount = 0;
+      updateNotificationBadges();
+    }
+    lastSeenTime = d.lastTime || 0;
+    firstChatLoad = false;
+  });
+}
+
+function startAdminRealtimeListeners() {
+  if (unsubscribeAdminOrdersLive) unsubscribeAdminOrdersLive();
+  let firstLoad = true;
+  const knownIds = new Set();
+
+  unsubscribeAdminOrdersLive = fbDb.collection('orders').onSnapshot((snap) => {
     orders = snap.docs.map(d => ({ ...d.data(), id: d.id }));
     orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  } catch (err) {
-    console.error('Error loading user orders:', err);
-    orders = [];
-  }
+
+    orders.forEach(o => {
+      if (!firstLoad && !knownIds.has(o.id)) {
+        triggerSmartNotification('طلب جديد', (o.userName || 'عميل') + ': ' + o.title);
+      }
+      knownIds.add(o.id);
+    });
+    firstLoad = false;
+
+    if (isAdmin && typeof renderAdminOrders === 'function') {
+      renderAdminOrders(document.getElementById('adminOrderFilter')?.value || 'all');
+    }
+  });
 }
 
 async function loadAdminData() {
@@ -101,7 +179,10 @@ async function enterUserApp(user, data = {}) {
     avatar: data.avatar || user.photoURL || null,
     nameEdited: data.nameEdited || false
   };
-  await loadUserOrders(user.uid);
+  liveNotifications = [];
+  unreadChatCount = 0;
+  startUserRealtimeListeners(user.uid);
+
   document.getElementById('splashScreen').style.display = 'none';
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('registerScreen').classList.add('hidden');
@@ -196,6 +277,7 @@ async function resendVerificationEmail() {
 
 fbAuth.onAuthStateChanged(async (user) => {
   if (!user) {
+    stopAllRealtimeListeners();
     document.getElementById('splashScreen').style.display = 'none';
     document.getElementById('authScreen').classList.remove('hidden');
     return;
@@ -212,6 +294,7 @@ fbAuth.onAuthStateChanged(async (user) => {
     document.getElementById('bottomNav').classList.add('hidden');
     loadSavedTheme();
     renderAdminDashboard();
+    startAdminRealtimeListeners();
     return;
   }
 
@@ -224,7 +307,6 @@ fbAuth.onAuthStateChanged(async (user) => {
     console.error('Firestore read error:', err);
   }
 
-  // السماح بالدخول إذا فعّل المستخدم بريده أو نشّطه الأدمن يدوياً
   if (!user.emailVerified && data.manualVerified !== true) {
     showEmailVerificationScreen(user.email);
     return;
@@ -337,11 +419,14 @@ async function register() {
 }
 
 async function logout() {
+  stopAllRealtimeListeners();
   await fbAuth.signOut();
   isAdmin = false;
   currentUser = null;
   orders = [];
   subscribers = [];
+  liveNotifications = [];
+  unreadChatCount = 0;
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
   document.getElementById('otpScreen').classList.add('hidden');
