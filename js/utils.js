@@ -1,4 +1,7 @@
-// ===================== MODAL & TOAST =====================
+// ===================== MODAL, TOAST & SMART NOTIFICATIONS =====================
+let liveNotifications = [];
+let unreadChatCount = 0;
+
 function closeModal(){
 document.getElementById('modalOverlay').classList.add('hidden');
 document.getElementById('modalOverlay').classList.remove('flex');
@@ -12,7 +15,93 @@ toast.classList.add('translate-y-0','opacity-100');
 setTimeout(()=>{
 toast.classList.remove('translate-y-0','opacity-100');
 toast.classList.add('-translate-y-20','opacity-0');
-},2500);
+},3000);
+}
+
+// صوت تنبيه لطيف بدون ملفات صوتية خارجية
+function playNotificationSound(){
+try{
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+if(!AudioCtx)return;
+const ctx=new AudioCtx();
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
+osc.type='sine';
+osc.frequency.setValueAtTime(880,ctx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(1174,ctx.currentTime+0.12);
+gain.gain.setValueAtTime(0.08,ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.3);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start();
+osc.stop(ctx.currentTime+0.3);
+}catch(e){}
+}
+
+function requestBrowserNotifications(){
+if(!('Notification' in window)){
+showToast('⚠️ متصفحك لا يدعم إشعارات النظام');
+return;
+}
+Notification.requestPermission().then((perm)=>{
+if(perm==='granted'){
+showToast('✅ تم تفعيل إشعارات المتصفح بنجاح');
+}else{
+showToast('ℹ️ يمكنك تفعيل الإشعارات من إعدادات المتصفح');
+}
+});
+}
+
+function updateNotificationBadges(){
+const notifBadge=document.getElementById('notifBadge');
+if(notifBadge){
+const total=liveNotifications.length+unreadChatCount;
+if(total>0){
+notifBadge.textContent=total>9?'9+':total;
+notifBadge.classList.remove('hidden');
+}else{
+notifBadge.classList.add('hidden');
+}
+}
+const navChat=document.getElementById('nav-chat');
+if(navChat){
+let dot=document.getElementById('chatUnreadDot');
+if(unreadChatCount>0){
+if(!dot){
+dot=document.createElement('span');
+dot.id='chatUnreadDot';
+dot.className='absolute top-1 right-3 w-2.5 h-2.5 bg-red-500 rounded-full notif-dot';
+navChat.classList.add('relative');
+navChat.appendChild(dot);
+}
+}else if(dot){
+dot.remove();
+}
+}
+}
+
+function triggerSmartNotification(title,body,targetScreen='home'){
+liveNotifications.unshift({
+title,
+body,
+time:new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}),
+targetScreen
+});
+if(liveNotifications.length>20)liveNotifications.pop();
+updateNotificationBadges();
+playNotificationSound();
+showToast('🔔 '+title+': '+body);
+
+if('Notification' in window && Notification.permission==='granted'){
+try{
+const n=new Notification(title,{body,icon:'no.jpg'});
+n.onclick=()=>{
+window.focus();
+if(targetScreen&&!isAdmin&&typeof navigateTo==='function')navigateTo(targetScreen);
+n.close();
+};
+}catch(e){}
+}
 }
 
 // ===================== IMAGE COMPRESSION HELPER =====================
