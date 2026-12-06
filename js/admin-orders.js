@@ -1,6 +1,8 @@
-// ===================== ADMIN ORDERS & LIVE CHATS (WITH NOTIFICATIONS) =====================
+// ===================== ADMIN ORDERS (PREVIEW IMAGE + LARGE FILE UPLOAD + LIVE CHATS) =====================
 let unsubscribeAdminChatsList = null;
 let unsubscribeAdminChatModal = null;
+let selectedFinalFile = null;
+let selectedPreviewImgData = '';
 
 function renderAdminOrders(filter='all'){
 const container=document.getElementById('adminOrdersList');
@@ -35,6 +37,8 @@ return `
 <span class="text-xs font-mono" style="color:var(--text-muted)">${order.id}</span>
 <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${st.bg} ${st.text}">${st.label}</span>
 ${order.paid?'<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-600">💰 مدفوع</span>':order.status==='completed'?'<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-red-50 text-red-600">💳 غير مدفوع</span>':''}
+${order.previewImage?'<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-blue-600">📸 أُرسلت صورة</span>':''}
+${order.fileName?`<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-violet-50 text-violet-600">📎 ${order.fileName}</span>`:''}
 </div>
 <h4 class="font-bold text-sm" style="color:var(--text-main)">${order.title}</h4>
 <p class="text-xs mt-0.5" style="color:var(--text-muted)">${service?.title||''} • ${order.date}</p>
@@ -66,8 +70,9 @@ ${step.done?'✓':'○'} ${step.label}
 <div class="flex items-center gap-2 pt-3 border-t flex-wrap" style="border-color:var(--border)">
 <button onclick="updateOrderStatus('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(30,58,95,0.05);color:var(--primary)">تحديث الحالة</button>
 <button onclick="openAdminChat('${order.userId}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(59,130,246,0.05);color:#3b82f6">مراسلة العميل</button>
+${order.status==='completed'?`<button onclick="showPreviewUploadModal('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80 bg-amber-50 text-amber-700">📸 صورة للاطمئنان</button>`:''}
 ${order.status==='completed'&&!order.paid?`<button onclick="markAsPaid('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(16,185,129,0.05);color:#059669">تأكيد الدفع</button>`:''}
-${order.status==='completed'&&order.paid?`<button onclick="uploadFile('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(139,92,246,0.05);color:#7c3aed">رفع الملف</button>`:''}
+${order.status==='completed'&&order.paid?`<button onclick="uploadFile('${order.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:rgba(139,92,246,0.1);color:#7c3aed">📎 رفع الملف</button>`:''}
 <button onclick="deleteOrder('${order.id}')" class="py-2 px-3 rounded-xl text-xs font-bold transition-all hover:opacity-80 bg-red-50 text-red-600">🗑️ حذف</button>
 </div>
 </div>
@@ -119,6 +124,58 @@ status:order.status
 
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
 showToast('✅ تم تحديث الخطوة');
+
+// إذا ضغط الأدمن على خطوة التسليم (آخر خطوة) ولم تُرفع صورة للاطمئنان بعد، افتح نافذة إرسال الصورة تلقائياً
+if(stepIndex===order.steps.length-1 && order.steps[stepIndex].done && !order.previewImage){
+setTimeout(()=>showPreviewUploadModal(orderId),400);
+}
+}
+
+// ===================== PREVIEW IMAGE FOR CUSTOMER REASSURANCE =====================
+async function handlePreviewImgSelect(input){
+if(input.files&&input.files[0]){
+selectedPreviewImgData=await compressImageToBase64(input.files[0],800,0.8);
+const prev=document.getElementById('orderPreviewImgEl');
+if(prev){prev.src=selectedPreviewImgData;prev.classList.remove('hidden');}
+}
+}
+
+function showPreviewUploadModal(orderId){
+const order=orders.find(o=>o.id===orderId);
+selectedPreviewImgData=order?.previewImage||'';
+const modal=document.getElementById('modalOverlay');
+const body=document.getElementById('modalBody');
+document.getElementById('modalTitle').textContent='📸 إرسال صورة للاطمئنان للزبون';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+
+body.innerHTML=`
+<div class="space-y-4">
+<p class="text-xs leading-relaxed" style="color:var(--text-muted)">ارفع لقطة شاشة من العمل المنجز لتظهر للزبون قبل تسديد كامل المبلغ:</p>
+<label class="block border-2 border-dashed rounded-xl p-6 text-center hover:border-[var(--primary)] transition-colors cursor-pointer" style="border-color:var(--border)">
+<input type="file" accept="image/*" class="hidden" onchange="handlePreviewImgSelect(this)">
+<svg class="w-10 h-10 mx-auto mb-2" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+<p class="text-sm font-bold" style="color:var(--text-main)">اضغط لاختيار صورة المعاينة</p>
+</label>
+<img id="orderPreviewImgEl" src="${selectedPreviewImgData}" class="${selectedPreviewImgData?'':'hidden'} w-full max-h-56 object-contain rounded-xl border" style="border-color:var(--border)">
+<button onclick="confirmPreviewUpload('${orderId}')" class="w-full text-white py-3 rounded-xl font-bold text-sm shadow-lg" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">✅ إرسال الصورة للزبون</button>
+</div>
+`;
+}
+
+async function confirmPreviewUpload(orderId){
+if(!selectedPreviewImgData){showToast('⚠️ اختر صورة أولاً');return;}
+const order=orders.find(o=>o.id===orderId);
+if(order)order.previewImage=selectedPreviewImgData;
+try{
+await fbDb.collection('orders').doc(orderId).update({previewImage:selectedPreviewImgData});
+closeModal();
+renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
+showToast('📸 تم إرسال صورة الاطمئنان للزبون');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر إرسال الصورة');
+}
 }
 
 function updateOrderStatus(orderId){
@@ -191,34 +248,99 @@ showToast('⚠️ تعذر حذف الطلب، تحقق من قواعد Firestor
 }
 }
 
+// ===================== REAL LARGE FILE UPLOAD (PDF, DOCX, PPTX, IMAGES) =====================
+function handleFinalFileSelect(input){
+if(input.files&&input.files[0]){
+selectedFinalFile=input.files[0];
+const info=document.getElementById('selectedFileInfo');
+if(info){
+const sizeMB=(selectedFinalFile.size/(1024*1024)).toFixed(2);
+info.textContent=`✅ ${selectedFinalFile.name} (${sizeMB} MB)`;
+info.classList.remove('hidden');
+}
+}
+}
+
 function uploadFile(orderId){
+selectedFinalFile=null;
 const modal=document.getElementById('modalOverlay');
 const body=document.getElementById('modalBody');
-document.getElementById('modalTitle').textContent='رفع الملف للعميل';
+document.getElementById('modalTitle').textContent='رفع الملف النهائي للعميل';
 modal.classList.remove('hidden');
 modal.classList.add('flex');
 
 body.innerHTML=`
 <div class="space-y-4">
-<div class="border-2 border-dashed rounded-xl p-8 text-center hover:border-[var(--primary)] transition-colors cursor-pointer" style="border-color:var(--border)">
+<label class="block border-2 border-dashed rounded-xl p-8 text-center hover:border-[var(--primary)] transition-colors cursor-pointer" style="border-color:var(--border)">
+<input type="file" id="finalOrderFileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,image/*" class="hidden" onchange="handleFinalFileSelect(this)">
 <svg class="w-12 h-12 mx-auto mb-3" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-<p class="text-sm font-medium" style="color:var(--text-muted)">اضغط لرفع الملف النهائي</p>
-<p class="text-xs mt-1" style="color:var(--text-muted)">PDF, DOCX, PPTX</p>
+<p class="text-sm font-bold" style="color:var(--text-main)">اضغط لاختيار الملف النهائي</p>
+<p class="text-xs mt-1" style="color:var(--text-muted)">PDF, Word (DOCX), PowerPoint (PPTX), صور، ملفات كبيرة</p>
+<p id="selectedFileInfo" class="hidden text-xs font-bold text-emerald-600 mt-3"></p>
+</label>
+<div id="uploadProgressWrap" class="hidden">
+<div class="w-full h-2.5 rounded-full overflow-hidden" style="background:var(--border)">
+<div id="uploadProgressBar" class="h-full bg-violet-600 transition-all" style="width:0%"></div>
 </div>
-<button onclick="confirmUpload('${orderId}')" class="w-full text-white py-3 rounded-xl font-bold text-sm transition-all shadow-lg" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 100%)">✅ تأكيد وإرسال للعميل</button>
+<p id="uploadProgressText" class="text-xs text-center mt-1" style="color:var(--text-muted)">0%</p>
+</div>
+<button id="confirmUploadBtn" onclick="confirmUpload('${orderId}')" class="w-full text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 100%)">✅ تأكيد ورفع الملف للعميل</button>
 </div>
 `;
 }
 
 async function confirmUpload(orderId){
+if(!selectedFinalFile){showToast('⚠️ الرجاء اختيار ملف أولاً');return;}
+const btn=document.getElementById('confirmUploadBtn');
+const progWrap=document.getElementById('uploadProgressWrap');
+const progBar=document.getElementById('uploadProgressBar');
+const progText=document.getElementById('uploadProgressText');
+if(btn){btn.disabled=true;btn.textContent='جاري الرفع...';}
+if(progWrap)progWrap.classList.remove('hidden');
+
+try{
+const dataUrl=await new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(reader.result);
+reader.onerror=reject;
+reader.readAsDataURL(selectedFinalFile);
+});
+
+const CHUNK_SIZE=500000; // 500 KB per Firestore chunk (يدعم الملفات الكبيرة مجاناً)
+const totalChunks=Math.ceil(dataUrl.length/CHUNK_SIZE);
+const chunksCol=fbDb.collection('orders').doc(orderId).collection('chunks');
+
+for(let i=0;i<totalChunks;i++){
+const part=dataUrl.slice(i*CHUNK_SIZE,(i+1)*CHUNK_SIZE);
+await chunksCol.doc(String(i).padStart(5,'0')).set({index:i,data:part});
+const pct=Math.round(((i+1)/totalChunks)*100);
+if(progBar)progBar.style.width=pct+'%';
+if(progText)progText.textContent=pct+'%';
+}
+
+await fbDb.collection('orders').doc(orderId).update({
+fileName:selectedFinalFile.name,
+fileType:selectedFinalFile.type||'application/octet-stream',
+fileSize:selectedFinalFile.size,
+totalChunks:totalChunks,
+downloadUrl:'firestore_chunks'
+});
+
 const order=orders.find(o=>o.id===orderId);
 if(order){
-order.downloadUrl='#';
-await fbDb.collection('orders').doc(orderId).update({downloadUrl:'#'}).catch(()=>{});
+order.fileName=selectedFinalFile.name;
+order.totalChunks=totalChunks;
+order.downloadUrl='firestore_chunks';
 }
+
 closeModal();
-showToast('📤 تم رفع الملف وإرسال إشعار للعميل');
+showToast('📤 تم رفع الملف بنجاح وإتاحته للعميل!');
 renderAdminOrders(document.getElementById('adminOrderFilter')?.value||'all');
+}catch(err){
+console.error(err);
+if(btn){btn.disabled=false;btn.textContent='✅ تأكيد ورفع الملف للعميل';}
+showToast('⚠️ تعذر رفع الملف، تأكد من تحديث قواعد Firestore');
+}
 }
 
 // ===================== LIVE ADMIN CHATS =====================
