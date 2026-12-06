@@ -18,7 +18,6 @@ toast.classList.add('-translate-y-20','opacity-0');
 },3000);
 }
 
-// صوت تنبيه لطيف بدون ملفات صوتية خارجية
 function playNotificationSound(){
 try{
 const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -45,7 +44,7 @@ return;
 }
 Notification.requestPermission().then((perm)=>{
 if(perm==='granted'){
-showToast('✅ تم تفعيل إشعارات المتصفح بنجاح');
+showToast('✅ تم تفعيل إشعارات الهاتف والمتصفح بنجاح');
 }else{
 showToast('ℹ️ يمكنك تفعيل الإشعارات من إعدادات المتصفح');
 }
@@ -94,12 +93,23 @@ showToast('🔔 '+title+': '+body);
 
 if('Notification' in window && Notification.permission==='granted'){
 try{
+if('serviceWorker' in navigator){
+navigator.serviceWorker.ready.then((reg)=>{
+reg.showNotification(title,{
+body,
+icon:'no.jpg',
+badge:'no.jpg',
+vibrate:[200,100,200]
+});
+}).catch(()=>{});
+}else{
 const n=new Notification(title,{body,icon:'no.jpg'});
 n.onclick=()=>{
 window.focus();
 if(targetScreen&&!isAdmin&&typeof navigateTo==='function')navigateTo(targetScreen);
 n.close();
 };
+}
 }catch(e){}
 }
 }
