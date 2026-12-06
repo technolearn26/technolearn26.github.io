@@ -1,4 +1,4 @@
-// ===================== HOME (BANNER CONTROL + TECHNO CIRCULAR PAGES) =====================
+// ===================== HOME (SERVICE CARD IMAGES + BANNER + TECHNO CIRCULAR PAGES) =====================
 function renderHome(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/30">`
@@ -100,13 +100,25 @@ ${avatarHtml}
 </h3>
 <div class="grid grid-cols-2 gap-3 mb-6 fade-in" style="animation-delay:0.3s">
 ${services.map(s=>`
-<div onclick="selectService('${s.id}')" class="service-card rounded-2xl p-4 border shadow-sm" style="background:var(--bg-card);border-color:var(--border);">
-<div class="w-11 h-11 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center mb-3 shadow-lg">
+<div onclick="selectService('${s.id}')" class="service-card rounded-2xl overflow-hidden border shadow-sm flex flex-col" style="background:var(--bg-card);border-color:var(--border);">
+${s.image?`
+<div class="w-full h-24 overflow-hidden relative">
+<img src="${s.image}" alt="${s.title}" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none'">
+</div>
+`:`
+<div class="p-4 pb-0">
+<div class="w-11 h-11 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center shadow-lg">
 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
 </div>
+</div>
+`}
+<div class="p-3.5 flex-1 flex flex-col justify-between">
+<div>
 <h4 class="font-bold text-sm mb-1" style="color:var(--text-main)">${s.title}</h4>
 <p class="text-xs leading-relaxed" style="color:var(--text-muted)">${s.desc}</p>
+</div>
 <p class="text-xs font-bold mt-2 ${s.textColor}">${s.price}</p>
+</div>
 </div>
 `).join('')}
 </div>
@@ -189,9 +201,10 @@ container.innerHTML=`
 <div class="space-y-3 mb-6">
 ${services.map(s=>`
 <div onclick="selectService('${s.id}')" id="svc-${s.id}" class="service-card rounded-2xl p-5 border-2 shadow-sm flex items-center gap-4" style="background:var(--bg-card);border-color:var(--border);">
+${s.image?`<img src="${s.image}" alt="${s.title}" class="w-14 h-14 rounded-2xl object-cover shadow-lg flex-shrink-0">`:`
 <div class="w-14 h-14 bg-gradient-to-br ${s.color} rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0">
 <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
-</div>
+</div>`}
 <div class="flex-1 min-w-0">
 <h4 class="font-bold text-base" style="color:var(--text-main)">${s.title}</h4>
 <p class="text-sm mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
