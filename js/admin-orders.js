@@ -1,4 +1,4 @@
-// ===================== ADMIN ORDERS & LIVE CHATS (WITH FIRESTORE) =====================
+// ===================== ADMIN ORDERS & LIVE CHATS (WITH NOTIFICATIONS) =====================
 let unsubscribeAdminChatsList = null;
 let unsubscribeAdminChatModal = null;
 
@@ -227,8 +227,28 @@ if(unsubscribeAdminChatsList){unsubscribeAdminChatsList();unsubscribeAdminChatsL
 const container=document.getElementById('adminChatsList');
 if(!container)return;
 
+let firstChatsLoad=true;
+const lastChatTimes={};
+
 unsubscribeAdminChatsList=fbDb.collection('chats').orderBy('lastTime','desc').onSnapshot((snap)=>{
 const box=document.getElementById('adminChatsList');
+const chatTab=document.getElementById('admin-tab-chat');
+
+let unreadTotal=0;
+snap.docs.forEach(doc=>{
+const c=doc.data();
+if(c.unreadByAdmin)unreadTotal++;
+if(!firstChatsLoad && c.unreadByAdmin && c.lastTime && lastChatTimes[doc.id]!==c.lastTime){
+triggerSmartNotification('رسالة جديدة من '+(c.userName||'عميل'),c.lastMessage||'');
+}
+lastChatTimes[doc.id]=c.lastTime||0;
+});
+firstChatsLoad=false;
+
+if(chatTab){
+chatTab.innerHTML=unreadTotal>0?`💬 رسائل <span class="px-1.5 py-0.5 bg-red-500 text-white rounded-full text-[10px]">${unreadTotal}</span>`:'💬 رسائل';
+}
+
 if(!box)return;
 if(snap.empty){
 box.innerHTML='<p class="text-sm text-center py-8" style="color:var(--text-muted)">لا توجد رسائل من العملاء حتى الآن</p>';
@@ -332,7 +352,8 @@ userPhone:sub?.phone||'',
 userAvatar:sub?.avatar||null,
 lastMessage:text,
 lastTime:now,
-unreadByAdmin:false
+unreadByAdmin:false,
+unreadByUser:true
 },{merge:true});
 
 await chatRef.collection('messages').add({
