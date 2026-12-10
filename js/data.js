@@ -26,7 +26,6 @@ const EXAM_MAKER_SERVICE = {
 };
 
 let services = [
-EXAM_MAKER_SERVICE,
 {id:'research',title:'إنشاء بحث علمي',desc:'بحوث أكاديمية احترافية بمعايير الجامعات',
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
 color:'from-blue-500 to-blue-600',bgLight:'bg-blue-50',textColor:'text-blue-600',
@@ -56,7 +55,8 @@ image:'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400&h=250&
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>',
 color:'from-cyan-500 to-cyan-600',bgLight:'bg-cyan-50',textColor:'text-cyan-600',
 price:'يبدأ من 30,000 '+CURRENCY,basePrice:3000,features:['تلخيص ذكي','نقاط رئيسية','خريطة ذهنية','مراجع كاملة'],
-image:'https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=250&fit=crop'}
+image:'https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=250&fit=crop'},
+EXAM_MAKER_SERVICE
 ];
 
 let bannerEnabled = true;
@@ -88,7 +88,7 @@ const d=doc.data();
 if(Array.isArray(d.services)&&d.services.length>0){
 services=d.services;
 if(!services.some(s=>s.id==='exam_maker'||s.externalUrl==='waraqati.html')){
-services.unshift(EXAM_MAKER_SERVICE);
+services.push(EXAM_MAKER_SERVICE);
 }
 }
 if(typeof d.bannerEnabled==='boolean')bannerEnabled=d.bannerEnabled;
