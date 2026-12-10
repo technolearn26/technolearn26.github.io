@@ -18,7 +18,13 @@ const servicesHtml=services.map((s,index)=>`
 <p class="text-xs mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
 <p class="text-xs font-bold mt-1 ${s.textColor}">${s.price}${s.externalUrl?' • 🔗 '+s.externalUrl:''}</p>
 </div>
-<div class="flex gap-2">
+<div class="flex gap-1.5 flex-wrap justify-end">
+<button onclick="moveService(${index},-1)" ${index===0?'disabled':''} title="تحريك للأعلى" class="w-8 h-9 rounded-xl flex items-center justify-center transition-all ${index===0?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
+<span class="text-xs font-bold" style="color:var(--primary)">⬆️</span>
+</button>
+<button onclick="moveService(${index},1)" ${index===services.length-1?'disabled':''} title="تحريك للأسفل" class="w-8 h-9 rounded-xl flex items-center justify-center transition-all ${index===services.length-1?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
+<span class="text-xs font-bold" style="color:var(--primary)">⬇️</span>
+</button>
 <button onclick="quickUploadServiceImage(${index})" title="رفع صورة الكرت" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(245,158,11,0.12)">
 <span class="text-sm">📷</span>
 </button>
@@ -88,6 +94,18 @@ ${technoPages.length===0?'<p class="text-xs py-3 text-center rounded-xl" style="
 `;
 
 container.innerHTML=servicesHtml+bannerHtml+technoHtml;
+}
+
+
+async function moveService(index,direction){
+const targetIndex=index+direction;
+if(targetIndex<0||targetIndex>=services.length)return;
+const temp=services[index];
+services[index]=services[targetIndex];
+services[targetIndex]=temp;
+await saveAppSettings();
+renderAdminServices();
+showToast('✅ تم تغيير ترتيب الكرت وحفظه');
 }
 
 function quickUploadServiceImage(index){
