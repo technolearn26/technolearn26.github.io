@@ -1,5 +1,17 @@
 // ===================== ADMIN LOGIN (FIREBASE PRIVATE) =====================
-// يعتمد على ADMIN_EMAIL المعرّف في js/auth.js لتجنب التكرار
+// يعتمد على ADMIN_EMAILS (أو ADMIN_EMAIL) المعرّف في js/auth.js لتجنب التكرار
+
+function isAuthorizedAdminEmail(email) {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  if (typeof ADMIN_EMAILS !== 'undefined' && Array.isArray(ADMIN_EMAILS)) {
+    return ADMIN_EMAILS.some(e => typeof e === 'string' && e.trim().toLowerCase() === normalized);
+  }
+  if (typeof ADMIN_EMAIL !== 'undefined' && typeof ADMIN_EMAIL === 'string') {
+    return normalized === ADMIN_EMAIL.trim().toLowerCase();
+  }
+  return false;
+}
 
 function showAdminLogin() {
   const modal = document.getElementById('modalOverlay');
@@ -38,7 +50,7 @@ async function adminLogin() {
     showToast('⚠️ الرجاء إدخال البريد الإلكتروني وكلمة المرور');
     return;
   }
-  if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+  if (!isAuthorizedAdminEmail(email)) {
     showToast('⚠️ هذا الحساب غير مصرح له بدخول الإدارة');
     return;
   }
