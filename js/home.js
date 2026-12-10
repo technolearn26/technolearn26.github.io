@@ -1,4 +1,4 @@
-// ===================== HOME (SERVICE CARD IMAGES + BANNER + TECHNO CIRCULAR PAGES) =====================
+// ===================== HOME (COMPACT SERVICE CARDS + IMAGE UPLOAD + BANNER + TECHNO) =====================
 function renderHome(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/30">`
@@ -98,26 +98,31 @@ ${avatarHtml}
 <h3 class="text-base font-bold mb-3 flex items-center gap-2 fade-in" style="animation-delay:0.2s;color:var(--text-main)">
 <span class="w-1.5 h-1.5 rounded-full" style="background:var(--primary)"></span>خدماتنا
 </h3>
-<div class="grid grid-cols-2 gap-3 mb-6 fade-in" style="animation-delay:0.3s">
+<div class="grid grid-cols-3 gap-2.5 mb-6 fade-in" style="animation-delay:0.3s">
 ${services.map(s=>`
-<div onclick="selectService('${s.id}')" class="service-card rounded-2xl overflow-hidden border shadow-sm flex flex-col" style="background:var(--bg-card);border-color:var(--border);">
+<div onclick="selectService('${s.id}')" class="service-card service-card-compact rounded-2xl p-2.5 border shadow-sm flex flex-col items-center text-center justify-between" style="background:var(--bg-card);border-color:var(--border);">
+<div class="w-full flex flex-col items-center">
+<div class="service-card-thumb w-14 h-14 rounded-xl overflow-hidden mb-2 flex items-center justify-center relative" style="background:rgba(30,58,95,0.06);">
 ${s.image?`
-<div class="w-full h-24 overflow-hidden relative">
-<img src="${s.image}" alt="${s.title}" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none'">
-</div>
-`:`
-<div class="p-4 pb-0">
-<div class="w-11 h-11 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center shadow-lg">
+<img src="${s.image}" alt="${s.title}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+<div class="w-full h-full bg-gradient-to-br ${s.color} items-center justify-center hidden">
 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
 </div>
+`:`
+<div class="w-full h-full bg-gradient-to-br ${s.color} flex items-center justify-center">
+<svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
 </div>
 `}
-<div class="p-3.5 flex-1 flex flex-col justify-between">
-<div>
-<h4 class="font-bold text-sm mb-1" style="color:var(--text-main)">${s.title}</h4>
-<p class="text-xs leading-relaxed" style="color:var(--text-muted)">${s.desc}</p>
 </div>
-<p class="text-xs font-bold mt-2 ${s.textColor}">${s.price}</p>
+<h4 class="font-bold text-xs leading-snug mb-1 line-clamp-2" style="color:var(--text-main)">${s.title}</h4>
+</div>
+<div class="w-full">
+<p class="text-[10px] font-bold ${s.textColor} truncate">${s.price}</p>
+${isAdmin?`
+<button type="button" onclick="event.stopPropagation(); triggerServiceImageUpload('${s.id}')" class="mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-bold border transition-all hover:opacity-80" style="background:rgba(30,58,95,0.08);border-color:var(--border);color:var(--primary)">
+📷 رفع صورة
+</button>
+`:''}
 </div>
 </div>
 `).join('')}
@@ -153,6 +158,38 @@ ${orders.length>2?`<button onclick="navigateTo('orders')" class="w-full text-cen
 </div>
 `;
 if(bannerEnabled)startAdCarousel();else stopAdCarousel();
+}
+
+function triggerServiceImageUpload(serviceId){
+if(!isAdmin){showToast('⚠️ هذه الميزة متاحة للإدارة فقط');return;}
+let input=document.getElementById('serviceCardImgInput');
+if(!input){
+input=document.createElement('input');
+input.type='file';
+input.id='serviceCardImgInput';
+input.accept='image/*';
+input.className='hidden';
+document.body.appendChild(input);
+}
+input.value='';
+input.onchange=async function(){
+if(!input.files||!input.files[0])return;
+const svc=services.find(s=>s.id===serviceId);
+if(!svc)return;
+try{
+showToast('🔄 جاري رفع وضغط الصورة...');
+const compressed=await compressImageToBase64(input.files[0],320,0.8);
+svc.image=compressed;
+await saveAppSettings();
+const content=document.getElementById('appContent');
+if(content&&currentScreen==='home')renderHome(content);
+showToast('✅ تم تحديث صورة الكرت بنجاح');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر رفع الصورة');
+}
+};
+input.click();
 }
 
 function renderOrderCard(order){
@@ -198,24 +235,24 @@ container.innerHTML=`
 <div class="fade-in">
 <h2 class="text-xl font-black mb-1" style="color:var(--text-main)">طلب جديد</h2>
 <p class="text-sm mb-6" style="color:var(--text-muted)">اختر الخدمة التي تحتاجها</p>
-<div class="space-y-3 mb-6">
+<div class="space-y-2.5 mb-6">
 ${services.map(s=>`
-<div onclick="selectService('${s.id}')" id="svc-${s.id}" class="service-card rounded-2xl p-5 border-2 shadow-sm flex items-center gap-4" style="background:var(--bg-card);border-color:var(--border);">
-${s.image?`<img src="${s.image}" alt="${s.title}" class="w-14 h-14 rounded-2xl object-cover shadow-lg flex-shrink-0">`:`
-<div class="w-14 h-14 bg-gradient-to-br ${s.color} rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0">
-<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
+<div onclick="selectService('${s.id}')" id="svc-${s.id}" class="service-card rounded-2xl p-3.5 border-2 shadow-sm flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border);">
+${s.image?`<img src="${s.image}" alt="${s.title}" class="w-12 h-12 rounded-xl object-cover shadow-md flex-shrink-0">`:`
+<div class="w-12 h-12 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center shadow-md flex-shrink-0">
+<svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">${s.icon}</svg>
 </div>`}
 <div class="flex-1 min-w-0">
-<h4 class="font-bold text-base" style="color:var(--text-main)">${s.title}</h4>
-<p class="text-sm mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
-<div class="flex items-center gap-2 mt-2 flex-wrap">
-${s.features.map(f=>`<span class="px-2 py-0.5 rounded-md text-[10px] font-medium ${s.bgLight} ${s.textColor}">${f}</span>`).join('')}
+<h4 class="font-bold text-sm" style="color:var(--text-main)">${s.title}</h4>
+<p class="text-xs mt-0.5 line-clamp-1" style="color:var(--text-muted)">${s.desc}</p>
+<div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+${s.features.map(f=>`<span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium ${s.bgLight} ${s.textColor}">${f}</span>`).join('')}
 </div>
 </div>
 <div class="text-left flex-shrink-0">
-<p class="text-sm font-bold ${s.textColor}">${s.price}</p>
-<div class="w-6 h-6 rounded-full border-2 mt-1 ml-auto flex items-center justify-center check-circle" style="border-color:var(--border)">
-<svg class="w-3.5 h-3.5 text-white opacity-0 check-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+<p class="text-xs font-bold ${s.textColor}">${s.price}</p>
+<div class="w-5 h-5 rounded-full border-2 mt-1 ml-auto flex items-center justify-center check-circle" style="border-color:var(--border)">
+<svg class="w-3 h-3 text-white opacity-0 check-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
 </div>
 </div>
 </div>
