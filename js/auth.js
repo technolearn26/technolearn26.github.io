@@ -340,11 +340,13 @@ async function login() {
 }
 
 function showRegister() {
+  if (typeof applyAppLogos === 'function') applyAppLogos();
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('registerScreen').classList.remove('hidden');
 }
 
 function showLogin() {
+  if (typeof applyAppLogos === 'function') applyAppLogos();
   document.getElementById('registerScreen').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
 }
@@ -439,4 +441,5 @@ async function logout() {
   document.getElementById('registerScreen').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
   stopAdCarousel();
+  if (typeof applyAppLogos === 'function') applyAppLogos();
 }
