@@ -9,13 +9,19 @@ if(!container)return;
 
 const servicesHtml=services.map((s,index)=>`
 <div class="border rounded-2xl p-4 flex items-center gap-4" style="background:var(--bg-card);border-color:var(--border)">
-<img src="${s.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border" style="border-color:var(--border)">
+<div class="relative flex-shrink-0">
+<img src="${s.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover border" style="border-color:var(--border)">
+<button type="button" onclick="quickUploadServiceImage(${index})" title="رفع صورة للكرت" class="absolute -bottom-1 -left-1 w-6 h-6 rounded-full text-[11px] flex items-center justify-center shadow border bg-white" style="border-color:var(--border)">📷</button>
+</div>
 <div class="flex-1 min-w-0">
 <h4 class="font-bold text-sm" style="color:var(--text-main)">${s.title}</h4>
 <p class="text-xs mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
-<p class="text-xs font-bold mt-1 ${s.textColor}">${s.price}</p>
+<p class="text-xs font-bold mt-1 ${s.textColor}">${s.price}${s.externalUrl?' • 🔗 '+s.externalUrl:''}</p>
 </div>
 <div class="flex gap-2">
+<button onclick="quickUploadServiceImage(${index})" title="رفع صورة الكرت" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(245,158,11,0.12)">
+<span class="text-sm">📷</span>
+</button>
 <button onclick="editService(${index})" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(59,130,246,0.1)">
 <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
 </button>
@@ -84,6 +90,33 @@ ${technoPages.length===0?'<p class="text-xs py-3 text-center rounded-xl" style="
 container.innerHTML=servicesHtml+bannerHtml+technoHtml;
 }
 
+function quickUploadServiceImage(index){
+let input=document.getElementById('quickServiceImgInput');
+if(!input){
+input=document.createElement('input');
+input.type='file';
+input.id='quickServiceImgInput';
+input.accept='image/*';
+input.className='hidden';
+document.body.appendChild(input);
+}
+input.value='';
+input.onchange=async function(){
+if(!input.files||!input.files[0])return;
+try{
+showToast('🔄 جاري رفع الصورة...');
+services[index].image=await compressImageToBase64(input.files[0],320,0.8);
+await saveAppSettings();
+renderAdminServices();
+showToast('✅ تم تحديث صورة القسم بنجاح');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر رفع الصورة');
+}
+};
+input.click();
+}
+
 async function handleServiceImgUpload(input){
 if(input.files&&input.files[0]){
 uploadedServiceImg=await compressImageToBase64(input.files[0],500,0.75);
@@ -111,8 +144,12 @@ body.innerHTML=`
 <input type="text" id="newServiceDesc" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="وصف مختصر للخدمة">
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">السعر الأساسي (لكل صفحة)</label>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">السعر الأساسي (0 إذا كانت مجانية)</label>
 <input type="number" id="newServicePrice" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="5500">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رابط مباشر عند الضغط (اختياري)</label>
+<input type="text" id="newServiceUrl" dir="ltr" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-left" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="waraqati.html">
 </div>
 <div>
 <label class="block text-sm font-bold mb-2" style="color:var(--text-main)">صورة القسم</label>
@@ -134,9 +171,11 @@ body.innerHTML=`
 async function addService(){
 const title=document.getElementById('newServiceTitle').value.trim();
 const desc=document.getElementById('newServiceDesc').value.trim();
-const price=parseInt(document.getElementById('newServicePrice').value);
+const rawPrice=document.getElementById('newServicePrice').value;
+const price=rawPrice===''?0:parseInt(rawPrice);
+const externalUrl=document.getElementById('newServiceUrl').value.trim();
 const color=document.getElementById('newServiceColor').value;
-if(!title||!desc||!price){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
+if(!title||!desc||isNaN(price)){showToast('⚠️ الرجاء تعبئة الاسم والوصف والسعر');return;}
 
 const colorMap={
 blue:{color:'from-blue-500 to-blue-600',bgLight:'bg-blue-50',textColor:'text-blue-600'},
@@ -148,14 +187,16 @@ cyan:{color:'from-cyan-500 to-cyan-600',bgLight:'bg-cyan-50',textColor:'text-cya
 };
 
 const c=colorMap[color];
-services.push({
+const item={
 id:'service_'+Date.now(),title,desc,
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
 color:c.color,bgLight:c.bgLight,textColor:c.textColor,
-price:'يبدأ من '+price.toLocaleString()+' '+CURRENCY,basePrice:price,
+price:price===0?'مجاني':'يبدأ من '+price.toLocaleString()+' '+CURRENCY,basePrice:price,
 features:['خدمة مخصصة','جودة عالية','دعم فني','تسليم سريع'],
 image:uploadedServiceImg||'no.jpg'
-});
+};
+if(externalUrl)item.externalUrl=externalUrl;
+services.push(item);
 
 await saveAppSettings();
 closeModal();
@@ -183,8 +224,12 @@ body.innerHTML=`
 <input type="text" id="editServiceDesc" value="${s.desc}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
 </div>
 <div>
-<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">السعر الأساسي</label>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">السعر الأساسي (0 إذا كانت مجانية)</label>
 <input type="number" id="editServicePrice" value="${s.basePrice}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-right" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+</div>
+<div>
+<label class="block text-sm font-bold mb-2" style="color:var(--text-main)">رابط مباشر عند الضغط (اختياري)</label>
+<input type="text" id="editServiceUrl" dir="ltr" value="${s.externalUrl||''}" class="input-field w-full px-4 py-3 border rounded-xl focus:outline-none text-left" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="waraqati.html">
 </div>
 <div>
 <label class="block text-sm font-bold mb-2" style="color:var(--text-main)">تغيير صورة القسم</label>
@@ -199,12 +244,16 @@ body.innerHTML=`
 async function saveServiceEdit(index){
 const title=document.getElementById('editServiceTitle').value.trim();
 const desc=document.getElementById('editServiceDesc').value.trim();
-const price=parseInt(document.getElementById('editServicePrice').value);
-if(!title||!desc||!price){showToast('⚠️ الرجاء تعبئة جميع الحقول');return;}
+const rawPrice=document.getElementById('editServicePrice').value;
+const price=rawPrice===''?0:parseInt(rawPrice);
+const externalUrl=document.getElementById('editServiceUrl').value.trim();
+if(!title||!desc||isNaN(price)){showToast('⚠️ الرجاء تعبئة الاسم والوصف والسعر');return;}
 services[index].title=title;
 services[index].desc=desc;
 services[index].basePrice=price;
-services[index].price='يبدأ من '+price.toLocaleString()+' '+CURRENCY;
+services[index].price=price===0?'مجاني':'يبدأ من '+price.toLocaleString()+' '+CURRENCY;
+if(externalUrl)services[index].externalUrl=externalUrl;
+else delete services[index].externalUrl;
 if(uploadedServiceImg)services[index].image=uploadedServiceImg;
 await saveAppSettings();
 closeModal();
