@@ -40,6 +40,51 @@ const CV_MAKER_SERVICE = {
   image: 'no.jpg'
 };
 
+const GRAD_SUPERVISOR_SERVICE = {
+  id: 'grad_supervisor',
+  title: 'مشرف مشروع التخرج',
+  desc: 'مساعد ومشرف ذكي لإعداد وهيكلة مشاريع التخرج',
+  icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/>',
+  color: 'from-purple-500 to-indigo-600',
+  bgLight: 'bg-purple-50',
+  textColor: 'text-purple-600',
+  price: 'مجاني',
+  basePrice: 0,
+  externalUrl: 'technolearn.html',
+  features: ['هيكلة المشروع', 'توليد البرومبتات', 'تصدير PDF', 'توجيه أكاديمي'],
+  image: 'no.jpg'
+};
+
+const CERT_MAKER_SERVICE = {
+  id: 'cert_maker',
+  title: 'صانع الشهادات',
+  desc: 'صمم شهادات التقدير والتخرج الاحترافية مجاناً',
+  icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>',
+  color: 'from-amber-500 to-orange-600',
+  bgLight: 'bg-amber-50',
+  textColor: 'text-amber-600',
+  price: 'مجاني',
+  basePrice: 0,
+  externalUrl: 'technolearn1-certificate-maker-v2.html',
+  features: ['قوالب جاهزة', 'تعديل فوري', 'دعم العربية', 'تصدير عالي الدقة'],
+  image: 'no.jpg'
+};
+
+const MOSTAMSAKAT_SERVICE = {
+  id: 'mostamsakat',
+  title: 'ترتيب المستمسكات',
+  desc: 'تنظيم وتجهيز المستمسكات والوثائق الرسمية للطباعة',
+  icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>',
+  color: 'from-teal-500 to-emerald-600',
+  bgLight: 'bg-teal-50',
+  textColor: 'text-teal-600',
+  price: 'مجاني',
+  basePrice: 0,
+  externalUrl: 'mostamsakat.html',
+  features: ['ترتيب ذكي', 'ضبط الأبعاد', 'جاهز للطباعة', 'حفظ PDF'],
+  image: 'no.jpg'
+};
+
 let services = [
 {id:'research',title:'إنشاء بحث علمي',desc:'بحوث أكاديمية احترافية بمعايير الجامعات',
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
@@ -72,7 +117,10 @@ color:'from-cyan-500 to-cyan-600',bgLight:'bg-cyan-50',textColor:'text-cyan-600'
 price:'يبدأ من 30,000 '+CURRENCY,basePrice:3000,features:['تلخيص ذكي','نقاط رئيسية','خريطة ذهنية','مراجع كاملة'],
 image:'https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=250&fit=crop'},
 EXAM_MAKER_SERVICE,
-CV_MAKER_SERVICE
+CV_MAKER_SERVICE,
+GRAD_SUPERVISOR_SERVICE,
+CERT_MAKER_SERVICE,
+MOSTAMSAKAT_SERVICE
 ];
 
 let bannerEnabled = true;
@@ -124,6 +172,15 @@ services.push(EXAM_MAKER_SERVICE);
 }
 if(!services.some(s=>s.id==='cv_maker'||s.externalUrl==='waraqati-cv.html')){
 services.push(CV_MAKER_SERVICE);
+}
+if(!services.some(s=>s.id==='grad_supervisor'||s.externalUrl==='technolearn.html')){
+services.push(GRAD_SUPERVISOR_SERVICE);
+}
+if(!services.some(s=>s.id==='cert_maker'||s.externalUrl==='technolearn1-certificate-maker-v2.html')){
+services.push(CERT_MAKER_SERVICE);
+}
+if(!services.some(s=>s.id==='mostamsakat'||s.externalUrl==='mostamsakat.html')){
+services.push(MOSTAMSAKAT_SERVICE);
 }
 }
 if(typeof d.bannerEnabled==='boolean')bannerEnabled=d.bannerEnabled;
