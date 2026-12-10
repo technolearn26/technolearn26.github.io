@@ -49,9 +49,11 @@ body { background: var(--bg-page); color: var(--text-main); }
 .slide-up { animation: slideUp 0.4s ease; }
 @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
 
-.service-card { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
-.service-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(30,58,95,0.12); }
+.service-card { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
+.service-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(30,58,95,0.1); }
 .service-card.selected { border-color: var(--primary); background: rgba(30,58,95,0.05); box-shadow: 0 0 0 3px rgba(30,58,95,0.15); }
+.service-card-compact { min-height: 122px; }
+.service-card-thumb { box-shadow: 0 4px 12px rgba(30,58,95,0.08); }
 
 .nav-item { position: relative; transition: all 0.3s ease; }
 .nav-item.active { color: var(--primary); }
