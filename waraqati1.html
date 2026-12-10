@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أسئلتي — صانع الأوراق الامتحانية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0c2a6a;--g2:#1d5fc4;--bg:#f2f5fa;--tx:#0f1b33;--mu:#5f6e88;--ac:#f2a20c;--ln:#dbe3f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--tx);}
+.scr{display:none;max-width:520px;margin:0 auto;padding:16px 14px 90px;min-height:100vh}.scr.on{display:block}
+h1,h2,h3{margin:0}
+.card{background:#fffd;border:1px solid #0002;border-radius:18px;padding:16px;margin:12px 0;backdrop-filter:blur(6px)}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 14px;background:var(--g);color:#fff;cursor:pointer;width:100%}
+.btn.l{background:#fff;color:var(--g);border:1.5px solid var(--g)}.btn.gr{background:#2e8b3d}.btn.s{width:auto;padding:8px 12px}
+.hero{background:linear-gradient(160deg,var(--g),var(--g2));color:#fff;border:0}.hero .btn{background:#fff;color:var(--g)}
+.brand{width:78%;max-width:300px;margin:6px auto 0;display:block;border-radius:16px}.ct{display:grid;gap:8px;margin-top:10px}.ct a{background:var(--g);color:#fff;text-decoration:none;border-radius:12px;padding:10px;font-weight:600;direction:ltr}
+.c{text-align:center}.mu{color:var(--mu);font-size:14px}
+.stg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border:1.5px solid #0002;border-radius:16px;padding:18px 8px;text-align:center;font:inherit;font-weight:600;cursor:pointer;color:var(--tx)}
+.tile b{display:block;font-size:30px;margin-bottom:4px}.tile:active,.tile.sel{background:var(--g);color:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--g)}
+input,select,textarea{font:inherit;width:100%;padding:10px;border:1.5px solid #0003;border-radius:10px;background:#fff;color:var(--tx)}
+input[type=color]{padding:2px;height:42px}input[type=checkbox]{width:22px;height:22px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.f0{flex:0 0 auto}
+.fl{background:#f4f7f3;border-radius:12px;padding:8px;margin:8px 0}.fl button{width:40px;flex:0 0 40px;padding:8px 0;border:1px solid #0003;background:#fff;border-radius:8px;font:inherit}
+.sec{font-weight:800;color:var(--g);margin:18px 0 2px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bar>*{flex:1 1 auto;min-width:0}
+.tb{display:flex;gap:6px;overflow-x:auto;padding:6px 0;align-items:center}
+.tb button,.tb select,.tb input{flex:0 0 auto;width:auto;min-width:40px;height:40px;border:1.5px solid #0003;border-radius:10px;background:#fff;font:inherit;padding:0 10px}
+.tb input[type=color]{width:44px;padding:2px}
+#ed{min-height:46vh;background:#fff;border:1.5px solid #0003;border-radius:14px;padding:12px;font-size:18px;line-height:1.9;outline:0;overflow-wrap:anywhere}
+#ed:empty:before{content:attr(data-p);color:#999}#ed:focus{border-color:var(--ac)}
+#ed table,.qb table{border-collapse:collapse;width:100%}#ed td,.qb td{border:1px solid #000;min-width:30px;height:28px;padding:3px}
+#ed img,.qb img{max-width:100%}.dots{letter-spacing:2px;overflow:hidden;white-space:nowrap}
+.qn{display:flex;align-items:center;gap:8px;margin:10px 0}.qn b{font-size:20px;color:var(--g)}.qn input{width:90px}
+.lay{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #0001;font-size:14px}
+.top{display:flex;gap:8px;margin-bottom:10px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9;padding:20px}.modal.on{display:flex}
+.modal .card{background:#fff;width:100%;max-width:360px}
+#pv{position:fixed;inset:0;background:#555;z-index:8;display:none;flex-direction:column}#pv.on{display:flex}
+#pvb{display:flex;gap:8px;padding:10px;background:var(--g)}#pvb .btn{background:#fff;color:var(--g);padding:10px}
+#pvs{flex:1;overflow:auto;padding:12px}
+#pw{transform-origin:top right;width:max-content}
+#paper{background:#fff;color:#000;display:flex;direction:rtl}
+.sh{flex:1;padding:8mm;margin:6mm;position:relative;display:flex;flex-direction:column}.sh+.sh{border-right:0}
+.hd{display:flex;justify-content:space-between;gap:8px;line-height:1.7;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+.hd>div{flex:1}.hd .m{text-align:center}.hd .e{text-align:left}.hd img,.lg0{width:60px;height:60px;object-fit:contain;margin:0 auto}
+.lg0{border:1.5px dashed #888;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888}
+.nt{text-align:center;font-weight:700;margin:6px 0}.q{margin:10px 0}.dg{font-size:.85em}.qb{margin-top:4px}
+.ft{display:flex;justify-content:space-between;text-align:center;margin-top:24px;font-size:.9em}.mo{text-align:center;margin-top:16px;font-weight:700}
+@media print{body{background:#fff}body>*:not(#pv){display:none!important}#pv{position:static;display:block!important;background:#fff}#pvb{display:none}#pvs{padding:0;overflow:visible}#pw{transform:none!important}}
+
+/* واجهة احترافية بألوان الشعار */
+body{background:linear-gradient(180deg,#e8eefa 0,#f2f5fa 260px)}
+.card{background:#fff;border:1px solid var(--ln);border-radius:20px;box-shadow:0 6px 24px #0c2a6a14;backdrop-filter:none}
+.btn{background:var(--g);border-radius:14px;padding:13px 14px;box-shadow:0 3px 10px #0c2a6a30;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.l{background:#fff;color:var(--g);border:1.5px solid var(--ln);box-shadow:none}
+.btn.gr{background:var(--ac);color:#1c1300;box-shadow:0 3px 10px #f2a20c55}
+.hero{background:linear-gradient(135deg,#0a2259 0,#1d5fc4 100%);position:relative;overflow:hidden;border:0}
+.hero:after{content:"";position:absolute;left:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:#f2a20c33}
+.hero h2,.hero p,.hero .btn{position:relative;z-index:1}.hero p{opacity:.85;font-size:14px;line-height:1.8}
+.hero .btn{background:var(--ac);color:#1c1300;box-shadow:0 4px 14px #0006}
+.brand{width:100%;max-width:340px;background:#fff;padding:10px 14px;border-radius:22px;box-shadow:0 8px 28px #0c2a6a1c;margin:8px auto 0}
+.tile{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:18px 8px 16px;box-shadow:0 4px 16px #0c2a6a10;transition:transform .12s,border-color .12s}
+.tile:hover{border-color:var(--g2)}.tile:active{background:var(--g);color:#fff;transform:scale(.98)}
+.tile b{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 10px;border-radius:50%;background:#e9f0fd;font-size:26px;color:var(--g);font-weight:800}
+.tile:active b{background:#ffffff26;color:#fff}
+input,select,textarea{border:1.5px solid var(--ln);border-radius:12px;background:#fbfcfe}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--g2);box-shadow:0 0 0 3px #1d5fc42a}
+label,.sec{color:var(--g)}.sec{border-right:4px solid var(--ac);padding-right:8px;margin-top:22px}
+.fl{background:#f2f6fd;border:1px solid var(--ln)}.fl button,.tb button,.tb select,.tb input{border-color:var(--ln)}
+.tb{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:6px 8px;margin:8px 0}
+#ed{border-color:var(--ln);box-shadow:inset 0 1px 4px #0c2a6a10}#ed:focus{border-color:var(--g2)}
+.qn b{background:var(--g);color:#fff;border-radius:10px;padding:2px 12px}
+.ct a{background:#fff;color:var(--g);border:1.5px solid var(--ln);border-right:4px solid var(--ac);text-align:left}
+h2.c{color:var(--g);font-weight:800}
+#pvb{background:var(--g)}#pvb .btn{background:var(--ac);color:#1c1300}
+.mn{text-align:center;line-height:1.8;font-weight:700;margin-bottom:6px}.wm{text-align:center;padding-top:6px}.wm img{height:17mm;max-width:60%;object-fit:contain;opacity:.55;pointer-events:none}
+.q:after{content:"";display:block;clear:both}.dg{float:left;margin-right:8px}.qb{display:inline;margin:0}.modal .card{max-height:90vh;overflow:auto}
+.ab h3{color:var(--g);font-size:20px;margin-bottom:6px}.ab p{line-height:1.9;margin:0 0 12px}.ct{gap:10px}.ct a{display:flex;align-items:center;gap:12px;text-align:right;direction:rtl;padding:10px 12px;border-right:4px solid var(--ac)}.ct i{font-style:normal;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e9f0fd;font-size:20px;flex:0 0 42px}.ct span{display:flex;flex-direction:column;flex:1;min-width:0}.ct small{color:var(--mu);font-weight:600}.ct b{direction:ltr;text-align:right;font-size:16px;color:var(--g)}
+.bk{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--g);border:1.5px solid var(--ln);border-radius:12px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 8px #0c2a6a14;margin-bottom:6px}.bk:active{background:#e9f0fd}
+
+/* فروع الأسئلة + الرموز الرياضية */
+#ed:empty:before,.bed:empty:before{content:attr(data-p);color:#999}
+.bed{min-height:56px;background:#fff;border:1.5px solid var(--ln);border-radius:12px;padding:10px;font-size:17px;line-height:1.9;outline:0;overflow-wrap:anywhere;box-shadow:inset 0 1px 4px #0c2a6a10}
+.bed:focus{border-color:var(--g2)}.bed table{border-collapse:collapse;width:100%}.bed td{border:1px solid #000;min-width:30px;height:28px;padding:3px}.bed img{max-width:100%}
+.br{margin:12px 0;padding-right:10px;border-right:3px solid var(--ac)}
+.brh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.brh b{background:var(--ac);color:#1c1300;border-radius:10px;padding:2px 14px;font-size:18px}.brh .bd{width:96px;margin-right:auto}
+.bq{padding-right:22px;margin:5px 0}.bq:after{content:"";display:block;clear:both}
+.sc{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}.sc button{flex:0 0 auto;padding:7px 13px;border-radius:99px;border:1.5px solid var(--ln);background:#fff;font:inherit;font-weight:700;color:var(--g);cursor:pointer}.sc button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.sg button{height:44px;font-size:21px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer;font-family:'Cambria Math','Times New Roman',serif;color:var(--tx)}.sg button:active{background:var(--g);color:#fff}
+.sb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln)}.sb button{flex:1 1 auto;padding:10px;border:1.5px solid var(--g2);border-radius:10px;background:#eef4ff;font:inherit;font-weight:700;color:var(--g);cursor:pointer}
+.mth{unicode-bidi:isolate;white-space:nowrap}.rv{border-top:1.5px solid currentColor;padding:0 3px}
+.fr{display:inline-block;vertical-align:middle;text-align:center;margin:0 3px}.fr>span{display:block;padding:0 4px;line-height:1.5}.fn{border-bottom:1.5px solid currentColor}
+#paper.nolg .lg0{visibility:hidden}
+@media print{.lg0{visibility:hidden}}
+</style></head><body>
+
+<!-- المرحلة (نقطة البداية مباشرة بعد الضغط على الأيقونة) -->
+<section class="scr on" id="s-stage">
+  <button class="bk" onclick="goAppHome()">→ رجوع</button>
+  <h2 class="c" style="margin:20px 0">اختر المرحلة الدراسية</h2>
+  <div class="stg" id="stg"></div>
+  <div class="card" id="resume" style="display:none;margin-top:16px"><button class="btn gr" onclick="resume()">↩ متابعة آخر عمل</button></div>
+  <button class="btn l" style="margin-top:14px" onclick="goAppHome()">رجوع ←</button>
+</section>
+
+<!-- المادة -->
+<section class="scr" id="s-sub"><button class="bk" onclick="goBack()">→ رجوع</button><h2 class="c" style="margin:20px 0" id="subT">اختر المادة</h2><div class="stg" id="sub"></div>
+ <div class="card"><label>مادة أخرى</label><div class="row"><input id="oth" placeholder="اكتب اسم المادة"><button class="btn s f0" onclick="pick(oth.value.trim())">اختيار</button></div></div>
+ <button class="btn l" onclick="goBack()">رجوع ←</button></section>
+
+<!-- الإعدادات -->
+<section class="scr" id="s-set"><button class="bk" onclick="goBack()">→ رجوع</button><h2 class="c">⚙️ إعدادات الورقة</h2><div id="setb"></div>
+ <button class="btn gr" style="margin-top:14px" onclick="saveTpl()">💾 حفظ كنموذج</button>
+ <button class="btn l" style="margin-top:10px" onclick="toEd()">متابعة إلى الأسئلة ←</button></section>
+
+<!-- المحرر -->
+<section class="scr" id="s-ed">
+ <div class="top"><button class="bk" style="margin:0" onclick="sync();goBack()">→ رجوع</button><button class="btn s" onclick="sync();show('s-set')">⚙️ إعدادات الورقة</button><button class="btn s" onclick="sync();show('s-stage')">🏠 المراحل</button></div>
+ <div class="tb" id="tb">
+  <select id="fsz" title="الحجم"><option value="">الحجم</option><option>12</option><option>14</option><option>16</option><option>18</option><option>22</option><option>28</option></select>
+  <input type="color" id="fcol" value="#000000" title="لون">
+  <button data-c="bold"><b>B</b></button><button data-c="italic"><i>I</i></button><button data-c="underline"><u>U</u></button><button data-c="undo">↶</button><button data-c="redo">↷</button><button data-c="superscript" title="أس">x²</button><button data-c="subscript" title="دليل">x₂</button>
+ </div>
+ <div class="tb"><b>إدراج:</b><button onclick="imgIn.click()">📷 صورة</button><button onclick="mkTbl()">▦ جدول</button><button onclick="ins('<div class=dots>'+'.'.repeat(70)+'</div><br>')">⋯ نقاط</button><button onclick="shp.style.display=shp.style.display?'':'none'">△ شكل</button><button onclick="toggleSym()">∑ رموز رياضية</button><input type="file" id="imgIn" accept="image/*" hidden></div>
+ <div class="card" id="sym" style="display:none"></div>
+ <div class="tb" id="shp" style="display:none"><button data-s="rect">▭ مستطيل</button><button data-s="circle">◯ دائرة</button><button data-s="tri">△ مثلث</button><button data-s="line">― خط</button></div>
+ <div class="qn"><b id="qlab">س1</b><span class="mu" id="qcnt"></span><input id="deg" inputmode="numeric" placeholder="الدرجة" style="margin-right:auto"><button class="btn s" style="background:#9b2c2c" onclick="delQ()">🗑 حذف</button></div>
+ <div id="ed" contenteditable="true" data-p="اكتب السؤال هنا..."></div>
+ <div id="brs"></div>
+ <button class="btn l" style="margin-top:10px" onclick="addBr()">➕ إضافة فرع للسؤال (أ، ب، ج...)</button>
+ <div class="bar" style="margin-top:12px"><button class="btn" onclick="go(1)">→ السابق</button><button class="btn gr" onclick="addQ()" style="flex:2">+ إضافة سؤال</button><button class="btn" onclick="go(-1)">التالي ←</button></div>
+ <div class="bar"><button class="btn" onclick="preview()">👁 معاينة</button><button class="btn" onclick="preview(1)">📤 تصدير</button></div>
+ <div class="card"><b>🗂 الطبقات (<span id="lc">0</span>)</b><div id="lay" class="mu">لا توجد عناصر مدرجة في هذا السؤال. أدرج صورة أو شكلاً وستظهر هنا.</div></div>
+</section>
+
+<!-- المعاينة والتصدير -->
+<div id="pv"><div id="pvb"><button class="btn" onclick="pv.classList.remove('on')">✕ إغلاق</button><button class="btn" onclick="exp.classList.add('on')">📤 تصدير</button></div><div id="pvs"><div id="pw"><div id="paper"></div></div></div></div>
+<div class="modal" id="exp"><div class="card"><h3>تصدير</h3><p class="mu">PDF: من نافذة الطباعة اختر «حفظ بصيغة PDF».</p><button class="btn" onclick="expPdf()">📄 PDF — جودة عالية</button><br><br><button class="btn" onclick="expJpg()">🖼 JPG — جودة عالية</button><br><br><button class="btn l" onclick="exp.classList.remove('on')">إغلاق</button></div></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BL=[['أ','ب','ج','د','هـ','و','ز','ح','ط','ي','ك','ل'],['a','b','c','d','e','f','g','h','i','j','k','l'],['1','2','3','4','5','6','7','8','9','10','11','12']];
+const ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'];
+const SIZES={a4:[210,297],a3:[297,420],a5:[148,210],a6:[105,148]};
+const FONTS=['Cairo','Amiri','Scheherazade New','Tahoma','Arial','Traditional Arabic'];
+const SB=[['📖','اللغة العربية'],['🕌','التربية الإسلامية'],['➗','الرياضيات'],['abc','اللغة الإنكليزية']];
+const ST={
+'ابتدائي':{i:'🎒',gl:'الصف',gr:['الأول','الثاني','الثالث','الرابع','الخامس','السادس'],org:'اسم المدرسة',ex:['اختبار شهري','اختبار نصف السنة','اختبار نهاية السنة'],min:'وزارة التربية والتعليم',fs:20,foot:['مدير المدرسة','معلم المادة'],subs:[...SB,['🔬','العلوم'],['🌍','الاجتماعيات']]},
+'متوسط':{i:'📘',gl:'الصف',gr:['الأول المتوسط','الثاني المتوسط','الثالث المتوسط'],org:'اسم المدرسة',ex:['امتحان شهري','امتحان نصف السنة','امتحان نهاية السنة','الامتحان الوزاري'],min:'وزارة التربية والتعليم',fs:16,foot:['مدير المدرسة','مدرس المادة'],subs:[...SB,['⚛️','الفيزياء'],['⚗️','الكيمياء'],['🧬','الأحياء'],['🌍','الاجتماعيات'],['💻','الحاسوب']]},
+'إعدادي':{i:'🎓',gl:'الصف',gr:['الرابع العلمي','الرابع الأدبي','الخامس العلمي','الخامس الأدبي','السادس العلمي','السادس الأدبي'],org:'اسم المدرسة',ex:['امتحان شهري','امتحان نصف السنة','امتحان نهاية السنة','الامتحان الوزاري'],min:'وزارة التربية والتعليم',fs:15,foot:['مدير المدرسة','مدرس المادة'],subs:[...SB,['⚛️','الفيزياء'],['⚗️','الكيمياء'],['🧬','الأحياء'],['💻','الحاسوب']]},
+'جامعي':{i:'🏛️',gl:'المرحلة',gr:['الأولى','الثانية','الثالثة','الرابعة','الخامسة'],org:'اسم الكلية',ex:['امتحان الشهر الأول','امتحان الشهر الثاني','امتحان الكورس الأول','امتحان الكورس الثاني','امتحان الدور الثاني'],min:'وزارة التعليم العالي والبحث العلمي',fs:14,foot:['رئيس القسم','مدرس المادة'],subs:[['💻','الحاسوب'],['📐','الهندسة'],['⚕️','الطب والعلوم الصحية'],['➗','الرياضيات'],['🔬','العلوم'],['abc','اللغة الإنكليزية']]}
+};
+const ROLES=['مدير المدرسة','معلم المادة','مدرس المادة','رئيس القسم','عميد الكلية','بدون'];
+const MOTTO=['بدون','مع تمنياتنا لكم بالتوفيق والنجاح','النجاح حليف المجتهدين','بالجد والاجتهاد نصنع المستقبل'];
+const NOTES=['بدون','أجب عن جميع الأسئلة','أجب عن خمسة أسئلة فقط','السؤال الأول إلزامي','نص مخصص'];
+let D={stage:null,sub:'',cfg:null,qs:[{h:'',d:''}],cur:0};
+let NAV=['s-stage'],PS=null;
+function goAppHome(){
+ if(window.history.length>1){window.history.back();}
+ else{window.location.href='index.html';}
+}
+function show(id,np){$$('.scr').forEach(s=>s.classList.toggle('on',s.id==id));scrollTo(0,0);
+ if(np)return;if(id=='s-stage')NAV=['s-stage'];else if(NAV[NAV.length-1]!=id){NAV.push(id);try{history.pushState({n:NAV.length},'')}catch(e){}}}
+function goBack(){if(NAV.length<2)return goAppHome();NAV.pop();show(NAV[NAV.length-1],1);if(NAV[NAV.length-1]=='s-set')renderSet();if(NAV[NAV.length-1]=='s-ed')loadQ()}
+window.addEventListener('popstate',()=>{const o=['#pv','#exp'].map(x=>$(x)).find(x=>x.classList.contains('on'));if(o)return o.classList.remove('on');if(NAV.length>1)goBack()});
+const save=()=>{try{localStorage.setItem('wq_d',JSON.stringify(D))}catch(e){}};
+const tpls=()=>{try{return JSON.parse(localStorage.getItem('wq_t')||'[]')}catch(e){return[]}};
+try{if(localStorage.getItem('wq_d'))$('#resume').style.display=''}catch(e){}
+function resume(){try{D=JSON.parse(localStorage.getItem('wq_d'));NAV=['s-stage','s-ed'];show('s-ed',1);loadQ()}catch(e){}}
+
+/* المراحل والمواد */
+$('#stg').innerHTML=Object.keys(ST).map(k=>`<button class="tile" data-k="${k}"><b>${ST[k].i}</b>${k}</button>`).join('');
+$('#stg').onclick=e=>{const t=e.target.closest('.tile');if(!t)return;PS=t.dataset.k;$('#subT').textContent='اختر المادة — '+PS;
+ $('#sub').innerHTML=ST[PS].subs.map(s=>`<button class="tile" data-n="${s[1]}"><b>${s[0]}</b>${s[1]}</button>`).join('');show('s-sub')};
+$('#sub').onclick=e=>{const t=e.target.closest('.tile');if(t)pick(t.dataset.n)};
+function pick(n){if(!n)return;const st=PS||D.stage,s=ST[st],same=D.cfg&&D.stage==st,
+ has=D.qs.some(q=>q.h.replace(/<[^>]*>/g,'').trim()||/<(img|table|svg)/.test(q.h));
+ if(!same&&has&&!confirm('تغيير المرحلة سيمسح الأسئلة الحالية. متابعة؟'))return;
+ if(same){const o=D.sub;D.cfg.fields.forEach(f=>{if(f.k=='المادة'&&f.v==o)f.v=n})}
+ else{D.cfg={model:1,size:'a4',font:'Cairo',fs:s.fs,border:0,bcol:'#000000',num:0,school:'',et:s.ex[0],y1:'2026',y2:'2027',grade:s.gr[0],
+  fields:[{k:'المادة',v:n,on:1},{k:'الوقت',v:'',on:1},{k:'التاريخ',v:'',on:1}],note:1,noteT:'',m1:'جمهورية العراق',m2:s.min,dept:'',sec:'',motto:0,fpos:0,ftxt:'',logo:'',
+  foot:[{r:s.foot[0],n:''},{r:s.foot[1],n:''}]};D.qs=[{h:'',d:''}];D.cur=0}
+ D.stage=st;D.sub=n;renderSet();show('s-set');save()}
+
+/* الإعدادات */
+const opt=(a,v,val=false)=>a.map((x,i)=>`<option value="${val?x:i}"${(val?x:i)==v?' selected':''}>${x}</option>`).join('');
+function renderSet(){const c=D.cfg,s=ST[D.stage],T=tpls();
+ $('#setb').innerHTML=`<div class="card">
+ ${T.length?`<label>نموذج محفوظ</label><select data-a="tpl"><option value="">— نموذج جديد —</option>${T.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join('')}</select>`:''}
+ <label>اختر نموذج الأسئلة</label><select data-k="model" data-n="1">${opt(['النموذج الأول','النموذج الثاني (مع شعار)','النموذج الثالث (نصفان في ورقة)'],c.model-1)}</select>
+ ${c.model==2?'<label>شعار المدرسة / الجامعة</label><input type="file" accept="image/*" data-a="logo">':''}
+ <div class="row"><div><label>الخط</label><select data-k="font">${opt(FONTS,c.font,1)}</select></div><div><label>قياس الورقة</label><select data-k="size">${opt(Object.keys(SIZES),c.size,1)}</select></div></div>
+ <div class="row"><div><label>حجم الخط</label><input type="number" data-k="fs" data-n="1" value="${c.fs}"></div><div><label>الإطار</label><select data-k="border" data-n="1">${opt(['بدون إطار','خط مفرد','خط مزدوج','متقطع','سميك'],c.border)}</select></div></div>
+ <label>لون الإطار</label><input type="color" data-k="bcol" value="${c.bcol}">
+ <label>صيغة ترقيم السؤال</label><select data-k="num" data-n="1">${opt(['السؤال الأول','س 1','Q1'],c.num)}</select>
+  <label>ترقيم فروع السؤال</label><select data-k="bstyle" data-n="1">${opt(['أ - ب - ج','a - b - c','1 - 2 - 3'],c.bstyle||0)}</select>
+ <div class="sec">🇮🇶 ترويسة الوزارة (وسط أعلى الورقة)</div>
+ <label>السطر الأول</label><input data-k="m1" value="${esc(c.m1??'جمهورية العراق')}">
+ <label>السطر الثاني</label><input data-k="m2" value="${esc(c.m2??s.min)}">
+ <div class="sec">🏫 ترويسة الورقة (أعلى الصفحة)</div>
+ <label>${s.org}</label><input data-k="school" value="${esc(c.school)}" placeholder="${s.org}">
+ ${D.stage=='جامعي'?`<label>اسم القسم</label><input data-k="dept" value="${esc(c.dept)}" placeholder="اسم القسم">`:`<label>الشعبة</label><input data-k="sec" value="${esc(c.sec)}" placeholder="مثال: أ">`}
+ <label>نوع الامتحان</label><select data-k="et">${opt(s.ex,c.et,1)}</select>
+ <label>${s.gl}</label><select data-k="grade">${opt(s.gr,c.grade,1)}</select>
+ <label>العام الدراسي</label><div class="row"><input data-k="y2" value="${c.y2}" inputmode="numeric"><span class="f0">-</span><input data-k="y1" value="${c.y1}" inputmode="numeric"></div>
+ <div class="sec">📋 معلومات الترويس (رتّبها بالأسهم)</div>
+ ${c.fields.map((f,i)=>`<div class="fl"><div class="row"><input data-f="${i}" data-p="k" value="${esc(f.k)}" placeholder="الاسم"><input data-f="${i}" data-p="v" value="${esc(f.v)}" placeholder="القيمة"></div>
+  <div class="row" style="margin-top:6px"><input class="f0" type="checkbox" data-f="${i}" data-p="on" ${f.on?'checked':''}><button data-a="up" data-i="${i}">↑</button><button data-a="dn" data-i="${i}">↓</button><button data-a="rm" data-i="${i}">✕</button></div></div>`).join('')}
+ <button class="btn l s" data-a="add">+ حقل</button>
+ <div class="sec">📝 ملاحظة</div><select data-k="note" data-n="1">${opt(NOTES,c.note)}</select>
+ ${c.note==4?`<input style="margin-top:6px" data-k="noteT" value="${esc(c.noteT)}" placeholder="نص مخصص (اختياري)">`:''}
+ <div class="sec">✍️ تذييل الورقة (أسفل الصفحة)</div>
+ ${c.foot.map((f,i)=>`<div class="row" style="margin-top:6px"><input data-g="${i}" data-p="n" value="${esc(f.n)}" placeholder="الاسم"><select data-g="${i}" data-p="r">${opt(ROLES,f.r,1)}</select></div>`).join('')}
+ <label>عبارة تحفيزية</label><select data-k="motto" data-n="1">${opt(MOTTO,c.motto)}</select>
+ <label>نص التذييل (اختياري)</label><input data-k="ftxt" value="${esc(c.ftxt)}" placeholder="مثال: انتهت الأسئلة" list="fts"><datalist id="fts"><option value="انتهت الأسئلة"><option value="انتهت الأسئلة، مع تمنياتنا لكم بالنجاح"><option value="يرجى مراجعة الورقة قبل التسليم"></datalist>
+ <label>موقع التذييل</label><select data-k="fpos" data-n="1">${opt(['في نهاية الورقة (أسفل الصفحة)','في نهاية الأسئلة (بعد آخر سؤال مباشرة)'],c.fpos||0)}</select></div>`}
+$('#setb').addEventListener('input',e=>{const t=e.target,c=D.cfg;
+ if(t.dataset.k){c[t.dataset.k]=t.dataset.n?+t.value:t.value;if(t.tagName=='SELECT'&&['model','note'].includes(t.dataset.k)){renderSet()}}
+ else if(t.dataset.f!==undefined)c.fields[t.dataset.f][t.dataset.p]=t.type=='checkbox'?t.checked?1:0:t.value;
+ else if(t.dataset.g!==undefined)c.foot[t.dataset.g][t.dataset.p]=t.value;
+ else if(t.dataset.a=='logo'){const r=new FileReader();r.onload=()=>{c.logo=r.result;save()};r.readAsDataURL(t.files[0]);return}
+ else if(t.dataset.a=='tpl'&&t.value!==''){D.cfg=JSON.parse(JSON.stringify(tpls()[t.value].cfg));renderSet()}
+ save()});
+$('#setb').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,F=D.cfg.fields;
+ if(a=='add')F.push({k:'',v:'',on:1});else if(a=='rm')F.splice(i,1);
+ else if(a=='up'&&i>0)[F[i-1],F[i]]=[F[i],F[i-1]];else if(a=='dn'&&i<F.length-1)[F[i+1],F[i]]=[F[i],F[i+1]];
+ renderSet();save()});
+function saveTpl(){const n=prompt('اسم النموذج');if(!n)return;const T=tpls();T.push({name:n,cfg:D.cfg});try{localStorage.setItem('wq_t',JSON.stringify(T))}catch(e){}alert('تم حفظ النموذج');renderSet()}
+function toEd(){loadQ();show('s-ed')}
+
+/* المحرر */
+const ed=$('#ed');let AE=ed;
+function sync(){const q=D.qs[D.cur];q.h=ed.innerHTML;q.d=$('#deg').value;
+ const be=$$('#brs .bed'),bd=$$('#brs .bd');
+ if(be.length===(q.br||[]).length)q.br=be.map((e,i)=>({h:e.innerHTML,d:bd[i].value}));
+ save()}
+function loadQ(){const q=D.qs[D.cur],c=D.cfg;ed.innerHTML=q.h;$('#deg').value=q.d;
+ $('#qlab').textContent=c.num==2?'Q'+(D.cur+1):'س'+(D.cur+1);$('#qcnt').textContent=(D.cur+1)+' / '+D.qs.length;ed.style.fontFamily=c.font;renderBr();lay()}
+function go(d){sync();const n=D.cur+d;if(n<0||n>=D.qs.length)return;D.cur=n;loadQ()}
+function addQ(){sync();D.qs.push({h:'',d:''});D.cur=D.qs.length-1;loadQ();ed.focus()}
+function delQ(){if(!confirm('حذف هذا السؤال؟'))return;if(D.qs.length>1){D.qs.splice(D.cur,1);D.cur=Math.max(0,D.cur-1)}else D.qs[0]={h:'',d:''};loadQ();save()}
+$('#tb').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){AE.focus();document.execCommand(b.dataset.c)}});
+$('#fcol').oninput=e=>{AE.focus();document.execCommand('foreColor',false,e.target.value)};
+$('#fsz').onchange=e=>{const v=e.target.value;if(!v)return;AE.focus();document.execCommand('fontSize',false,7);
+ $$('#ed font[size="7"],#brs font[size="7"]').forEach(f=>{const s=document.createElement('span');s.style.fontSize=v+'px';s.innerHTML=f.innerHTML;f.replaceWith(s)});e.target.value=''};
+function ins(h){AE.focus();document.execCommand('insertHTML',false,h);sync();lay()}
+$('#imgIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>ins('<img src="'+r.result+'" style="max-width:60%">');r.readAsDataURL(f)});
+function mkTbl(){const v=prompt('عدد الصفوف × الأعمدة (مثال: 3x4)','3x3');if(!v)return;const [r,c]=v.toLowerCase().split(/[x×*]/).map(n=>Math.min(30,Math.max(1,+n||1)));
+ ins('<table>'+('<tr>'+'<td></td>'.repeat(c)+'</tr>').repeat(r)+'</table><br>')}
+const SH={rect:'<rect x="3" y="3" width="94" height="54" fill="none" stroke="#000" stroke-width="3"/>',circle:'<circle cx="30" cy="30" r="26" fill="none" stroke="#000" stroke-width="3"/>',tri:'<polygon points="30,4 56,56 4,56" fill="none" stroke="#000" stroke-width="3"/>',line:'<line x1="0" y1="30" x2="100" y2="30" stroke="#000" stroke-width="3"/>'};
+$('#shp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ins('<svg viewBox="0 0 '+(b.dataset.s=='circle'||b.dataset.s=='tri'?60:100)+' 60" width="120" height="72">'+SH[b.dataset.s]+'</svg>&nbsp;')}});
+const LSEL='#ed img,#ed table,#ed svg,#brs img,#brs table,#brs svg';
+function lay(){const els=[...document.querySelectorAll(LSEL)];$('#lc').textContent=els.length;
+ $('#lay').innerHTML=els.length?els.map((x,i)=>`<div class="lay"><span>${{IMG:'🖼 صورة',TABLE:'▦ جدول',svg:'△ شكل'}[x.tagName]||'عنصر'} ${i+1}</span><button class="btn s" style="background:#9b2c2c" data-d="${i}">حذف</button></div>`).join(''):'لا توجد عناصر مدرجة في هذا السؤال. أدرج صورة أو شكلاً وستظهر هنا.'}
+$('#lay').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;[...document.querySelectorAll(LSEL)][+b.dataset.d].remove();sync();lay()};
+ed.addEventListener('input',()=>{sync();lay()});
+$('#brs').addEventListener('input',()=>{sync();lay()});
+
+/* الورقة */
+function paperHTML(){const U=D.stage=='جامعي',unw=h=>h.replace(/^\s*<div>([\s\S]*?)<\/div>/,'$1');const c=D.cfg,s=ST[D.stage],L=c.model==3,[w,h]=SIZES[c.size];
+ const bd=['none','1.5px solid','4px double','1.5px dashed','3px solid'][c.border]+' '+c.bcol;
+ const nf=i=>c.num==0?'السؤال '+ORD[i]:c.num==1?'س '+(i+1):'Q'+(i+1);
+ const fl=c.fields.filter(f=>f.on&&(f.k||f.v)).map(f=>`<div>${esc(f.k)}: ${esc(f.v)||'........'}</div>`).join('');
+ const note=c.note==4?c.noteT:NOTES[c.note]=='بدون'?'':NOTES[c.note];
+ const logo=c.model==2?(c.logo?`<img src="${c.logo}">`:'<div class="lg0">شعار</div>'):'';
+  const bl=j=>(BL[c.bstyle||0]||BL[0])[j]||String(j+1),bs=(c.bstyle||0)==0?'-':')';
+  const qs=D.qs.map((q,i)=>{
+   const br=(q.br||[]).filter(b=>(b.h||'').replace(/<[^>]*>/g,'').trim()||/<(img|table|svg)/.test(b.h||'')||String(b.d||'').trim());
+   let d=String(q.d||'').trim();
+   if(!d){const g=br.map(b=>String(b.d||'').trim()).filter(Boolean),n=g.map(x=>parseFloat(x.replace(/[^\d.]/g,'')));if(g.length&&n.every(x=>!isNaN(x)))d=String(+n.reduce((a,b)=>a+b,0).toFixed(2))}
+   const bh=br.map((b,j)=>`<div class="bq">${String(b.d||'').trim()?`<span class="dg">(${esc(b.d)} درجة)</span>`:''}<b>${bl(j)}${bs}</b> <span class="qb">${unw(b.h||'')}</span></div>`).join('');
+   return `<div class="q">${d?`<span class="dg">(${esc(d)} درجة)</span>`:''}<b>${nf(i)}:</b> <span class="qb">${unw(q.h)}</span>${bh}</div>`}).join('');
+ const ft=c.foot.filter(f=>f.r!='بدون').map(f=>`<div>${esc(f.r)}<br><b>${esc(f.n)||'........'}</b></div>`).join('');
+ 
+ const one=`<div class="sh" style="border:${bd};font-family:'${c.font}',sans-serif;font-size:${c.fs}px"><div class="mn"><b>${esc(c.m1??'جمهورية العراق')}</b><br>${esc(c.m2??s.min)}<br>${U?'الكلية':'المدرسة'}: ${esc(c.school)||'........'}<br>${U?'القسم: '+(esc(c.dept)||'........'):'الصف: '+esc(c.grade)+' &nbsp;—&nbsp; الشعبة: '+(esc(c.sec)||'....')}</div><div class="hd"><div>${esc(c.et)}<br>${U?s.gl+': '+esc(c.grade)+'<br>':''}العام الدراسي: ${esc(c.y1)}-${esc(c.y2)}</div><div class="m">${logo}</div><div class="e">${fl}</div></div>${note?`<div class="nt">${esc(note)}</div>`:''}${qs}<div class="fw" style="margin-top:${c.fpos==1?'20px':'auto'}">${c.ftxt?`<div class="nt">${esc(c.ftxt)}</div>`:''}${MOTTO[c.motto]!='بدون'?`<div class="mo">${MOTTO[c.motto]}</div>`:''}<div class="ft">${ft}</div></div></div>`;
+ return{html:L?one+one:one,w:L?h:w,h:L?w:h}}
+function preview(open){sync();const p=paperHTML(),pa=$('#paper');pa.innerHTML=p.html;pa.style.width=p.w+'mm';pa.style.minHeight=p.h+'mm';
+ pa.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
+ const k=Math.min(1,(innerWidth-24)/(p.w*3.7795));$('#pw').style.transform='scale('+k+')';$('#pw').style.height=(pa.offsetHeight*k)+'px';
+ $('#pv').classList.add('on');if(open)$('#exp').classList.add('on')}
+function expPdf(){const p=paperHTML(),st=document.createElement('style');st.textContent='@page{size:'+p.w+'mm '+p.h+'mm;margin:0}';document.head.appendChild(st);
+ $('#exp').classList.remove('on');setTimeout(()=>{print();st.remove()},150)}
+function expJpg(){const go=()=>{const pw=$('#pw'),t=pw.style.transform;pw.style.transform='none';$('#paper').classList.add('nolg');
+  html2canvas($('#paper'),{scale:3,backgroundColor:'#fff'}).then(cv=>{pw.style.transform=t;$('#paper').classList.remove('nolg');cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='أسئلتي.jpg';a.click();$('#exp').classList.remove('on')},'image/jpeg',.95)})};
+ if(window.html2canvas)return go();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=go;s.onerror=()=>alert('تعذر تحميل مكتبة التصدير. تأكد من الاتصال بالإنترنت.');document.head.appendChild(s)}
+
+/* ===== فروع الأسئلة (أ، ب، ج) ===== */
+const blab=i=>(BL[D.cfg.bstyle||0]||BL[0])[i]||String(i+1);
+function renderBr(){
+  const q=D.qs[D.cur],box=$('#brs');q.br=q.br||[];AE=ed;
+  box.innerHTML=q.br.map((b,i)=>`<div class="br"><div class="brh"><b>${esc(blab(i))}</b><input class="bd" inputmode="numeric" placeholder="الدرجة"><button class="btn s" style="background:#9b2c2c" data-x="${i}">🗑</button></div><div class="bed" contenteditable="true" data-p="نص الفرع (${esc(blab(i))})..."></div></div>`).join('');
+  $$('#brs .bed').forEach((e,i)=>{e.innerHTML=q.br[i].h||'';e.style.fontFamily=D.cfg.font});
+  $$('#brs .bd').forEach((e,i)=>e.value=q.br[i].d||'');
+}
+function addBr(){sync();const q=D.qs[D.cur];q.br=q.br||[];if(q.br.length>=12)return alert('الحد الأقصى 12 فرعاً لكل سؤال');
+  q.br.push({h:'',d:''});renderBr();const b=$$('#brs .bed');b[b.length-1].focus();save()}
+$('#brs').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x||!confirm('حذف هذا الفرع؟'))return;
+  sync();D.qs[D.cur].br.splice(+x.dataset.x,1);renderBr();save();lay()});
+document.addEventListener('focusin',e=>{const t=e.target;if(t===ed||(t.classList&&t.classList.contains('bed')))AE=t});
+
+/* ===== الرموز الرياضية ===== */
+const SYM={
+ 'عمليات':['+','−','×','÷','=','≠','≈','±','∓','<','>','≤','≥','≪','≫','%','‰','·','∗','|','∣'],
+ 'جذور وأسس':['√','∛','∜','²','³','⁴','⁵','⁶','⁷','⁸','⁹','⁰','¹','ⁿ','⁺','⁻','⁽','⁾','₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'],
+ 'كسور':['½','⅓','⅔','¼','¾','⅕','⅖','⅗','⅘','⅙','⅛','⅜','⅝','⅞','⁄'],
+ 'مجموعات':['∈','∉','∋','⊂','⊃','⊆','⊇','⊄','∪','∩','∅','∖','ℕ','ℤ','ℚ','ℝ','ℂ','{','}','[',']','(',')'],
+ 'منطق وأسهم':['∀','∃','∄','∧','∨','¬','⇒','⇔','⇐','→','←','↔','↑','↓','∴','∵','⊥','⊢'],
+ 'تفاضل وتكامل':['∫','∬','∮','∑','∏','∂','∆','∇','∞','′','″','‴','lim','dx','dy','d/dx'],
+ 'هندسة':['°','′','″','∠','⊥','∥','△','□','◯','≅','∼','≡','⌒','‖','↗','⟂'],
+ 'يونانية':['α','β','γ','δ','ε','θ','λ','μ','π','ρ','σ','τ','φ','ψ','ω','Γ','Δ','Θ','Λ','Π','Σ','Φ','Ψ','Ω']
+};
+let symCat='عمليات';
+function toggleSym(){const p=$('#sym');p.style.display=p.style.display?'':'none';if(!p.style.display)renderSym()}
+function renderSym(){
+  $('#sym').innerHTML=`<div class="sc">${Object.keys(SYM).map(k=>`<button type="button" class="${k==symCat?'on':''}" data-k="${k}">${k}</button>`).join('')}</div>
+  <div class="sg">${SYM[symCat].map(t=>`<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+  <div class="sb"><button type="button" onclick="mkRoot()">√‾ جذر تربيعي</button><button type="button" onclick="mkNroot()">ⁿ√ جذر نوني</button><button type="button" onclick="mkFrac()">a⁄b كسر</button><button type="button" data-c="superscript">x² أس</button><button type="button" data-c="subscript">x₂ دليل</button></div>
+  <p class="mu" style="margin:8px 0 0">اضغط داخل السؤال أو الفرع ثم اختر الرمز ليُدرج مكان المؤشر.</p>`;
+}
+$('#sym').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#sym').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){symCat=b.dataset.k;renderSym();return}
+  if(b.dataset.t!==undefined){AE.focus();document.execCommand('insertText',false,b.dataset.t);sync();return}
+  if(b.dataset.c){AE.focus();document.execCommand(b.dataset.c);sync()}});
+const mth=h=>'<span class="mth" dir="ltr">'+h+'</span>&nbsp;';
+function mkRoot(){const v=prompt('اكتب ما تحت الجذر التربيعي (مثال: x+1)','');if(v===null)return;ins(mth('√<span class="rv">'+esc(v||' ')+'</span>'))}
+function mkNroot(){const n=prompt('رتبة الجذر (3 = تكعيبي، 4 = رابع ...)','3');if(n===null)return;const v=prompt('اكتب ما تحت الجذر','');if(v===null)return;ins(mth('<sup>'+esc(n)+'</sup>√<span class="rv">'+esc(v||' ')+'</span>'))}
+function mkFrac(){const a=prompt('البسط','');if(a===null)return;const b=prompt('المقام','');if(b===null)return;ins(mth('<span class="fr"><span class="fn">'+esc(a||' ')+'</span><span class="fd">'+esc(b||' ')+'</span></span>'))}
+</script></body></html>
