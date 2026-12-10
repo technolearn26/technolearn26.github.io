@@ -93,7 +93,80 @@ ${technoPages.length===0?'<p class="text-xs py-3 text-center rounded-xl" style="
 </div>
 `;
 
-container.innerHTML=servicesHtml+bannerHtml+technoHtml;
+
+const socialHtml=`
+<div class="mt-6 pt-5 border-t" style="border-color:var(--border)">
+<div class="mb-3">
+<h4 class="font-bold text-sm" style="color:var(--text-main)">🔗 روابط أيقونات التواصل الاجتماعي</h4>
+<p class="text-[11px]" style="color:var(--text-muted)">تحديث روابط الأيقونات في أسفل التطبيق وشاشة الدخول</p>
+</div>
+<div class="space-y-2.5">
+<div>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">فيسبوك (Facebook)</label>
+<input type="url" id="soc_facebook" dir="ltr" value="${(socialLinks&&socialLinks.facebook)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://facebook.com/...">
+</div>
+<div>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">انستغرام (Instagram)</label>
+<input type="url" id="soc_instagram" dir="ltr" value="${(socialLinks&&socialLinks.instagram)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://instagram.com/...">
+</div>
+<div>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">منصة X (Twitter)</label>
+<input type="url" id="soc_twitter" dir="ltr" value="${(socialLinks&&socialLinks.twitter)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://x.com/...">
+</div>
+<div>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">تيليجرام (Telegram)</label>
+<input type="url" id="soc_telegram" dir="ltr" value="${(socialLinks&&socialLinks.telegram)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://t.me/...">
+</div>
+<div>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">واتساب (WhatsApp - شاشة الدخول)</label>
+<input type="url" id="soc_whatsapp" dir="ltr" value="${(socialLinks&&socialLinks.whatsapp)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://wa.me/964...">
+</div>
+<button onclick="saveSocialLinksFromAdmin()" class="w-full text-white py-2.5 rounded-xl font-bold text-xs shadow transition-all hover:opacity-90" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">💾 حفظ روابط التواصل</button>
+</div>
+</div>
+`;
+
+
+const effectiveAuthLogo=(typeof appLogo!=='undefined'&&appLogo)?appLogo:((typeof headerLogo!=='undefined'&&headerLogo)?headerLogo:'');
+const effectiveHeaderLogo=(typeof headerLogo!=='undefined'&&headerLogo)?headerLogo:((typeof appLogo!=='undefined'&&appLogo)?appLogo:'');
+const logoHtml=`
+<div class="mt-2 mb-6 pt-2">
+<div class="flex items-center justify-between mb-3">
+<h3 class="font-bold text-sm" style="color:var(--text-main)">🎨 شعار التطبيق (شاشة الدخول وأعلى الواجهة)</h3>
+<button type="button" onclick="uploadAppLogo('both')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm" style="background:linear-gradient(135deg,var(--primary),var(--primary-light))">📷 رفع موحد للاثنين</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div class="p-3.5 rounded-2xl border flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
+<div class="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0 border font-black text-base" style="background:#1e3a5f;border-color:var(--border);color:#fff;">
+${effectiveAuthLogo?`<img src="${effectiveAuthLogo}" class="w-full h-full object-cover">`:`<span>T<span style="color:#fbbf24">L</span></span>`}
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-bold text-xs" style="color:var(--text-main)">شعار شاشة الدخول</p>
+<p class="text-[10px] mt-0.5" style="color:var(--text-muted)">يظهر في الدخول وشاشة الترحيب</p>
+<div class="flex gap-1.5 mt-2">
+<button type="button" onclick="uploadAppLogo('auth')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:rgba(30,58,95,0.1);color:var(--primary)">📷 رفع صورة</button>
+${(typeof appLogo!=='undefined'&&appLogo)?`<button type="button" onclick="resetAppLogo('auth')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600">↺ افتراضي</button>`:''}
+</div>
+</div>
+</div>
+<div class="p-3.5 rounded-2xl border flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
+<div class="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0 border font-black text-base" style="background:#1e3a5f;border-color:var(--border);color:#fff;">
+${effectiveHeaderLogo?`<img src="${effectiveHeaderLogo}" class="w-full h-full object-cover">`:`<span>T<span style="color:#fbbf24">L</span></span>`}
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-bold text-xs" style="color:var(--text-main)">شعار أعلى الواجهة</p>
+<p class="text-[10px] mt-0.5" style="color:var(--text-muted)">يظهر في الشريط العلوي للتطبيق</p>
+<div class="flex gap-1.5 mt-2">
+<button type="button" onclick="uploadAppLogo('header')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:rgba(30,58,95,0.1);color:var(--primary)">📷 رفع صورة</button>
+${(typeof headerLogo!=='undefined'&&headerLogo)?`<button type="button" onclick="resetAppLogo('header')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600">↺ افتراضي</button>`:''}
+</div>
+</div>
+</div>
+</div>
+</div>
+`;
+
+container.innerHTML=logoHtml+servicesHtml+bannerHtml+technoHtml+socialHtml;
 }
 
 
@@ -461,4 +534,57 @@ technoPages.splice(index,1);
 await saveAppSettings();
 renderAdminServices();
 showToast('🗑️ تم حذف الصفحة');
+}
+async function saveSocialLinksFromAdmin(){
+socialLinks={
+facebook:document.getElementById('soc_facebook')?.value.trim()||'',
+instagram:document.getElementById('soc_instagram')?.value.trim()||'',
+twitter:document.getElementById('soc_twitter')?.value.trim()||'',
+telegram:document.getElementById('soc_telegram')?.value.trim()||'',
+whatsapp:document.getElementById('soc_whatsapp')?.value.trim()||''
+};
+await saveAppSettings();
+if(typeof applySocialLinksToAuth==='function')applySocialLinksToAuth();
+showToast('✅ تم حفظ روابط التواصل الاجتماعي');
+}
+
+function uploadAppLogo(target){
+let input=document.getElementById('appLogoFileInput');
+if(!input){
+input=document.createElement('input');
+input.type='file';
+input.id='appLogoFileInput';
+input.accept='image/*';
+input.className='hidden';
+document.body.appendChild(input);
+}
+input.value='';
+input.onchange=async function(){
+if(!input.files||!input.files[0])return;
+try{
+showToast('🔄 جاري رفع الشعار...');
+const b64=await compressImageToBase64(input.files[0],320,0.85);
+if(target==='auth'){appLogo=b64;}
+else if(target==='header'){headerLogo=b64;}
+else{appLogo=b64;headerLogo=b64;}
+if(typeof applyAppLogos==='function')applyAppLogos();
+await saveAppSettings();
+renderAdminServices();
+showToast('✅ تم تحديث الشعار بنجاح');
+}catch(err){
+console.error(err);
+showToast('⚠️ تعذر رفع الشعار');
+}
+};
+input.click();
+}
+
+async function resetAppLogo(target){
+if(target==='auth'){appLogo='';}
+else if(target==='header'){headerLogo='';}
+else{appLogo='';headerLogo='';}
+if(typeof applyAppLogos==='function')applyAppLogos();
+await saveAppSettings();
+renderAdminServices();
+showToast('↺ تم استعادة الشعار الافتراضي');
 }
