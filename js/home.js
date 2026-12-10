@@ -1,4 +1,4 @@
-// ===================== HOME (COMPACT SERVICE CARDS + IMAGE UPLOAD + BANNER + TECHNO) =====================
+// ===================== HOME (COMPACT SERVICE CARDS + IMAGE UPLOAD + EXTERNAL TOOLS) =====================
 function renderHome(container){
 const avatarHtml=currentUser?.avatar
 ?`<img src="${currentUser.avatar}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/30">`
@@ -231,12 +231,13 @@ return `
 
 // ===================== NEW ORDER =====================
 function renderNewOrder(container){
+const orderServices=services.filter(s=>!s.externalUrl);
 container.innerHTML=`
 <div class="fade-in">
 <h2 class="text-xl font-black mb-1" style="color:var(--text-main)">طلب جديد</h2>
 <p class="text-sm mb-6" style="color:var(--text-muted)">اختر الخدمة التي تحتاجها</p>
 <div class="space-y-2.5 mb-6">
-${services.map(s=>`
+${orderServices.map(s=>`
 <div onclick="selectService('${s.id}')" id="svc-${s.id}" class="service-card rounded-2xl p-3.5 border-2 shadow-sm flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border);">
 ${s.image?`<img src="${s.image}" alt="${s.title}" class="w-12 h-12 rounded-xl object-cover shadow-md flex-shrink-0">`:`
 <div class="w-12 h-12 bg-gradient-to-br ${s.color} rounded-xl flex items-center justify-center shadow-md flex-shrink-0">
@@ -264,6 +265,10 @@ ${s.features.map(f=>`<span class="px-1.5 py-0.5 rounded-md text-[10px] font-medi
 
 function selectService(serviceId){
 selectedService=services.find(s=>s.id===serviceId);
+if(selectedService && selectedService.externalUrl){
+window.location.href=selectedService.externalUrl;
+return;
+}
 document.querySelectorAll('.service-card').forEach(card=>{
 card.classList.remove('selected');
 const check=card.querySelector('.check-circle');
