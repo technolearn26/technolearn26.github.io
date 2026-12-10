@@ -1,5 +1,11 @@
 // ===================== AUTH WITH FIREBASE + REAL-TIME LISTENERS =====================
-const ADMIN_EMAIL = 'admin@techno.com';
+const ADMIN_EMAILS = ['admin@techno.com', 'admin2@techno.com'];
+const ADMIN_EMAIL = ADMIN_EMAILS[0];
+
+function isAdminEmail(email) {
+  return !!email && ADMIN_EMAILS.some(e => e.toLowerCase() === email.trim().toLowerCase());
+}
+
 let unsubscribeUserOrdersLive = null;
 let unsubscribeUserChatSummary = null;
 let unsubscribeAdminOrdersLive = null;
@@ -283,7 +289,7 @@ fbAuth.onAuthStateChanged(async (user) => {
     return;
   }
 
-  if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+  if (user.email && isAdminEmail(user.email)) {
     isAdmin = true;
     await loadAdminData();
     document.getElementById('splashScreen').style.display = 'none';
@@ -325,7 +331,7 @@ async function login() {
   try {
     showToast('🔄 جاري تسجيل الدخول...');
     await fbAuth.signInWithEmailAndPassword(email, password);
-    if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    if (isAdminEmail(email)) {
       showToast('✅ تم تسجيل الدخول كمسؤول');
     }
   } catch (err) {
@@ -354,7 +360,7 @@ async function register() {
     showToast('⚠️ الرجاء تعبئة جميع الحقول بما فيها البريد الإلكتروني');
     return;
   }
-  if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+  if (isAdminEmail(email)) {
     showToast('⚠️ لا يمكن التسجيل بهذا البريد الإلكتروني');
     return;
   }
