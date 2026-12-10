@@ -130,6 +130,9 @@ let technoPages = [
 {id:'tp_1',title:'منصة TECHNO',image:'no.jpg',url:'https://technolearn26.github.io/'},
 {id:'tp_2',title:'قناة التليجرام',image:'no.jpg',url:'https://t.me/technolearn'}
 ];
+let appLogo = '';
+let headerLogo = '';
+
 let socialLinks = {
   facebook: 'https://facebook.com/technolearn',
   instagram: 'https://instagram.com/technolearn',
@@ -137,6 +140,57 @@ let socialLinks = {
   telegram: 'https://t.me/technolearn',
   whatsapp: 'https://wa.me/9647701234567'
 };
+
+
+function _applyLogoToContainer(root, logoSrc){
+  if(!root)return;
+  const targets=[];
+  const explicit=root.querySelectorAll('[data-app-logo], #appLogoBox, #headerLogoBox, #authLogoBox, #splashLogoBox');
+  if(explicit.length>0){
+    explicit.forEach(el=>targets.push(el));
+  }else{
+    const candidates=root.querySelectorAll('div, span');
+    candidates.forEach(el=>{
+      if(el.querySelector('img[data-orig-logo]')){
+        targets.push(el);
+        return;
+      }
+      if(el.children.length<=4 && el.textContent.replace(/\s+/g,'')==='TL'){
+        const hasChildTL=Array.from(el.children).some(c=>c.textContent.replace(/\s+/g,'')==='TL');
+        if(!hasChildTL) targets.push(el);
+      }
+    });
+  }
+  targets.forEach(el=>{
+    if(!el.dataset.origLogoHtml){
+      el.dataset.origLogoHtml=el.innerHTML;
+      el.dataset.origLogoOverflow=el.style.overflow||'';
+      el.dataset.origLogoPadding=el.style.padding||'';
+    }
+    if(logoSrc){
+      el.innerHTML='<img src="'+logoSrc+'" alt="TECHNOLEARN" data-orig-logo="1" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">';
+      el.style.overflow='hidden';
+      el.style.padding='0';
+    }else if(el.dataset.origLogoHtml){
+      el.innerHTML=el.dataset.origLogoHtml;
+      el.style.overflow=el.dataset.origLogoOverflow||'';
+      el.style.padding=el.dataset.origLogoPadding||'';
+    }
+  });
+}
+
+function applyAppLogos(){
+  const authSrc=appLogo||headerLogo||'';
+  const hdrSrc=headerLogo||appLogo||'';
+  ['splashScreen','authScreen','registerScreen'].forEach(id=>{
+    _applyLogoToContainer(document.getElementById(id), authSrc);
+  });
+  const mainApp=document.getElementById('mainApp');
+  if(mainApp){
+    const hdr=mainApp.querySelector('header')||mainApp.firstElementChild;
+    _applyLogoToContainer(hdr, hdrSrc);
+  }
+}
 
 function applySocialLinksToAuth(){
   const links=document.querySelectorAll('#authScreen a.social-link');
@@ -189,7 +243,10 @@ if(typeof d.technoEnabled==='boolean')technoEnabled=d.technoEnabled;
 if(Array.isArray(d.technoPages))technoPages=d.technoPages;
 if(Array.isArray(d.welcomeMessages)&&d.welcomeMessages.length>0)welcomeMessages=d.welcomeMessages;
 if(d.socialLinks&&typeof d.socialLinks==='object'){socialLinks={...socialLinks,...d.socialLinks};}
+if(typeof d.appLogo==='string')appLogo=d.appLogo;
+if(typeof d.headerLogo==='string')headerLogo=d.headerLogo;
 applySocialLinksToAuth();
+applyAppLogos();
 }
 }catch(err){
 console.error('loadAppSettings error:',err);
@@ -205,6 +262,8 @@ bannerImages,
 technoEnabled,
 technoPages,
 welcomeMessages,
+appLogo,
+headerLogo,
 socialLinks,
 updatedAt:Date.now()
 });
@@ -221,3 +280,5 @@ if(!fbAuth.currentUser && !isAdmin){
 document.getElementById('authScreen').classList.remove('hidden');
 }
 },2500);
+
+document.addEventListener('DOMContentLoaded',()=>{if(typeof applyAppLogos==='function')applyAppLogos();});
