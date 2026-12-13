@@ -118,16 +118,13 @@ const socialHtml=`
 <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">انستغرام (Instagram)</label>
 <input type="url" id="soc_instagram" dir="ltr" value="${(socialLinks&&socialLinks.instagram)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://instagram.com/...">
 </div>
-<div>
-<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">منصة X (Twitter)</label>
-<input type="url" id="soc_twitter" dir="ltr" value="${(socialLinks&&socialLinks.twitter)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://x.com/...">
-</div>
+
 <div>
 <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">تيليجرام (Telegram)</label>
 <input type="url" id="soc_telegram" dir="ltr" value="${(socialLinks&&socialLinks.telegram)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://t.me/...">
 </div>
 <div>
-<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">واتساب (WhatsApp - شاشة الدخول)</label>
+<label class="block text-xs font-bold mb-1" style="color:var(--text-main)">واتساب (WhatsApp)</label>
 <input type="url" id="soc_whatsapp" dir="ltr" value="${(socialLinks&&socialLinks.whatsapp)||''}" class="input-field w-full px-3 py-2 border rounded-xl text-left text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="https://wa.me/964...">
 </div>
 <button onclick="saveSocialLinksFromAdmin()" class="w-full text-white py-2.5 rounded-xl font-bold text-xs shadow transition-all hover:opacity-90" style="background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%)">💾 حفظ روابط التواصل</button>
