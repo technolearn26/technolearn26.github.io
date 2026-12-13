@@ -128,7 +128,7 @@ let bannerImages = [];
 let technoEnabled = true;
 let technoPages = [
 {id:'tp_1',title:'منصة TECHNO',image:'no.jpg',url:'https://technolearn26.github.io/'},
-{id:'tp_2',title:'قناة التليجرام',image:'no.jpg',url:'https://t.me/technolearn'}
+{id:'tp_2',title:'قناة التليجرام',image:'no.jpg',url:'https://t.me/technolearn892'}
 ];
 let appLogo = '';
 let headerLogo = '';
@@ -136,9 +136,8 @@ let headerLogo = '';
 let socialLinks = {
   facebook: 'https://www.facebook.com/share/1RFmXkv8Rr/',
   instagram: 'https://www.instagram.com/technolearn.26?cnvx=eHlyenV3aDBxZ2Jl',
-  twitter: 'https://twitter.com/technolearn',
-  telegram: 'https://t.me/technolearn892',
-  whatsapp: 'https://wa.me/9647862890657'
+  whatsapp: 'https://wa.me/9647862890657',
+  telegram: 'https://t.me/technolearn892'
 };
 
 
@@ -194,10 +193,25 @@ function applyAppLogos(){
 
 function applySocialLinksToAuth(){
   const links=document.querySelectorAll('#authScreen a.social-link');
-  const keys=['facebook','instagram','twitter','telegram','whatsapp'];
-  links.forEach((a,i)=>{
-    const k=keys[i];
-    if(k&&socialLinks[k])a.href=socialLinks[k];
+  const waSvg='<svg class="w-5 h-5 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.641-3.094-1.328-5.109-4.453-5.266-4.656-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.609-.391.813-.391.203 0 .406 0 .578.016.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.516-.156.172-.328.391-.469.531-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.5.125.688-.078.188-.203.781-.906.984-1.219.203-.313.406-.266.688-.156.281.109 1.781.844 2.094 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>';
+  links.forEach((a)=>{
+    const href=(a.getAttribute('href')||'').toLowerCase();
+    const html=a.innerHTML;
+    if(href.includes('facebook')){
+      a.href=socialLinks.facebook||'#';
+    }else if(href.includes('instagram')){
+      a.href=socialLinks.instagram||'#';
+    }else if(href.includes('twitter')||href.includes('x.com')||html.includes('M18.244')){
+      a.href=socialLinks.whatsapp||'#';
+      a.title='واتساب: 07862890657';
+      a.style.background='rgba(16,185,129,0.12)';
+      a.innerHTML=waSvg;
+    }else if(href.includes('wa.me')||href.includes('whatsapp')){
+      a.href=socialLinks.whatsapp||'#';
+      a.title='واتساب: 07862890657';
+    }else if(href.includes('t.me')||href.includes('telegram')){
+      a.href=socialLinks.telegram||'#';
+    }
   });
 }
 
@@ -242,7 +256,12 @@ if(Array.isArray(d.bannerImages))bannerImages=d.bannerImages;
 if(typeof d.technoEnabled==='boolean')technoEnabled=d.technoEnabled;
 if(Array.isArray(d.technoPages))technoPages=d.technoPages;
 if(Array.isArray(d.welcomeMessages)&&d.welcomeMessages.length>0)welcomeMessages=d.welcomeMessages;
-if(d.socialLinks&&typeof d.socialLinks==='object'){socialLinks={...socialLinks,...d.socialLinks};}
+if(d.socialLinks&&typeof d.socialLinks==='object'){
+const oldDefaults=['https://facebook.com/technolearn','https://instagram.com/technolearn','https://twitter.com/technolearn','https://t.me/technolearn','https://t.me/technolearn.26','https://wa.me/9647701234567'];
+['facebook','instagram','whatsapp','telegram'].forEach(k=>{
+if(d.socialLinks[k]&&!oldDefaults.includes(d.socialLinks[k]))socialLinks[k]=d.socialLinks[k];
+});
+}
 if(typeof d.appLogo==='string')appLogo=d.appLogo;
 if(typeof d.headerLogo==='string')headerLogo=d.headerLogo;
 applySocialLinksToAuth();
@@ -281,4 +300,4 @@ document.getElementById('authScreen').classList.remove('hidden');
 }
 },2500);
 
-document.addEventListener('DOMContentLoaded',()=>{if(typeof applyAppLogos==='function')applyAppLogos();});
+document.addEventListener('DOMContentLoaded',()=>{if(typeof applyAppLogos==='function')applyAppLogos();if(typeof applySocialLinksToAuth==='function')applySocialLinksToAuth();});
