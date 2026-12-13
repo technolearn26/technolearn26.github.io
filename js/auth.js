@@ -8,12 +8,15 @@ function isAdminEmail(email) {
 
 let unsubscribeUserOrdersLive = null;
 let unsubscribeUserChatSummary = null;
+let adminViewMode = 'admin';
 let unsubscribeAdminOrdersLive = null;
+let unsubscribeAdminUsersLive = null;
 
 function stopAllRealtimeListeners() {
   if (unsubscribeUserOrdersLive) { unsubscribeUserOrdersLive(); unsubscribeUserOrdersLive = null; }
   if (unsubscribeUserChatSummary) { unsubscribeUserChatSummary(); unsubscribeUserChatSummary = null; }
   if (unsubscribeAdminOrdersLive) { unsubscribeAdminOrdersLive(); unsubscribeAdminOrdersLive = null; }
+  if (unsubscribeAdminUsersLive) { unsubscribeAdminUsersLive(); unsubscribeAdminUsersLive = null; }
   if (typeof unsubscribeUserChat === 'function' && unsubscribeUserChat) { unsubscribeUserChat(); unsubscribeUserChat = null; }
   if (typeof unsubscribeAdminChatsList === 'function' && unsubscribeAdminChatsList) { unsubscribeAdminChatsList(); unsubscribeAdminChatsList = null; }
   if (typeof unsubscribeAdminChatModal === 'function' && unsubscribeAdminChatModal) { unsubscribeAdminChatModal(); unsubscribeAdminChatModal = null; }
@@ -134,24 +137,123 @@ function startAdminRealtimeListeners() {
     });
     firstLoad = false;
 
-    if (isAdmin && typeof renderAdminOrders === 'function') {
+    if (isAdmin && adminViewMode === 'admin' && typeof renderAdminOrders === 'function') {
       renderAdminOrders(document.getElementById('adminOrderFilter')?.value || 'all');
     }
   });
+
+  if (unsubscribeAdminUsersLive) unsubscribeAdminUsersLive();
+  unsubscribeAdminUsersLive = fbDb.collection('users').onSnapshot((snap) => {
+    subscribers = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    if (isAdmin && adminViewMode === 'admin' && typeof renderAdminSubscribers === 'function') {
+      const el = document.getElementById('adminSubscribersList');
+      if (el) renderAdminSubscribers();
+    }
+  }, (err) => {
+    console.warn('Users snapshot permission/read error:', err.code || err.message);
+  });
+}
+
+
+function ensureAdminModeToggleBtn() {
+  const existing = document.getElementById('adminViewToggleBtn');
+  if (!isAdmin) {
+    if (existing) existing.remove();
+    return;
+  }
+  const mainApp = document.getElementById('mainApp');
+  if (!mainApp) return;
+  const header = mainApp.querySelector('header') || mainApp.firstElementChild;
+  if (!header) return;
+
+  let btn = existing;
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'adminViewToggleBtn';
+    btn.type = 'button';
+    btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 shadow-sm';
+    btn.style.cssText = 'background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.3);backdrop-filter:blur(6px);cursor:pointer;';
+
+    const badge = Array.from(header.querySelectorAll('span, div, button')).find(
+      el => el.children.length === 0 && el.textContent.trim() === 'مسؤول'
+    );
+    if (badge && badge.parentElement) {
+      badge.parentElement.insertBefore(btn, badge);
+    } else {
+      header.appendChild(btn);
+    }
+  }
+
+  if (adminViewMode === 'user') {
+    btn.textContent = '🛡️ لوحة الإدارة';
+    btn.onclick = () => switchToAdminView();
+  } else {
+    btn.textContent = '👤 واجهة المستخدم';
+    btn.onclick = () => switchToUserView();
+  }
+}
+
+async function switchToUserView() {
+  if (!isAdmin) return;
+  adminViewMode = 'user';
+  const user = fbAuth.currentUser;
+  currentUser = {
+    uid: user ? user.uid : 'admin',
+    name: (user && user.displayName) ? user.displayName : 'المسؤول (معاينة)',
+    phone: '',
+    email: user ? user.email : ADMIN_EMAIL,
+    avatar: (user && user.photoURL) ? user.photoURL : null,
+    nameEdited: false
+  };
+  liveNotifications = [];
+  unreadChatCount = 0;
+  if (user) startUserRealtimeListeners(user.uid);
+  document.getElementById('bottomNav').classList.remove('hidden');
+  loadSavedTheme();
+  navigateTo('home');
+  ensureAdminModeToggleBtn();
+  if (typeof applyAppLogos === 'function') applyAppLogos();
+  const activeMsg = welcomeMessages.find(m => m.active);
+  if (activeMsg) {
+    setTimeout(() => showWelcomePopup(activeMsg), 350);
+  }
+  showToast('👤 تم التبديل إلى واجهة المستخدم');
+}
+
+async function switchToAdminView() {
+  if (!isAdmin) return;
+  adminViewMode = 'admin';
+  document.getElementById('bottomNav').classList.add('hidden');
+  await loadAdminData();
+  loadSavedTheme();
+  renderAdminDashboard();
+  startAdminRealtimeListeners();
+  ensureAdminModeToggleBtn();
+  if (typeof applyAppLogos === 'function') applyAppLogos();
+  showToast('🛡️ تم الرجوع إلى لوحة الإدارة');
 }
 
 async function loadAdminData() {
   try {
     await loadAppSettings();
-    const [ordersSnap, usersSnap] = await Promise.all([
-      fbDb.collection('orders').get(),
-      fbDb.collection('users').get()
-    ]);
+  } catch (err) {
+    console.error('Error loading settings:', err);
+  }
+  try {
+    const ordersSnap = await fbDb.collection('orders').get();
     orders = ordersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
     orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (err) {
+    console.error('Error loading orders:', err);
+  }
+  try {
+    const usersSnap = await fbDb.collection('users').get();
     subscribers = usersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
   } catch (err) {
-    console.error('Error loading admin data:', err);
+    console.error('Error loading subscribers:', err);
+    if (err.code === 'permission-denied') {
+      showToast('⚠️ تعذر جلب المشتركين: أضف بريد الأدمن الثاني في قواعد Firestore Rules');
+    }
   }
 }
 
@@ -198,13 +300,15 @@ async function enterUserApp(user, data = {}) {
   loadSavedTheme();
   navigateTo('home');
 
-  if (!data.welcomeShown) {
+  if (!sessionStorage.getItem('tl_welcome_shown')) {
     const activeMsg = welcomeMessages.find(m => m.active);
     if (activeMsg) {
+      sessionStorage.setItem('tl_welcome_shown', '1');
       setTimeout(() => showWelcomePopup(activeMsg), 500);
     }
-    fbDb.collection('users').doc(user.uid).update({ welcomeShown: true }).catch(() => {});
   }
+  if (typeof applyAppLogos === 'function') applyAppLogos();
+  if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
 }
 
 function showEmailVerificationScreen(email) {
@@ -299,8 +403,11 @@ fbAuth.onAuthStateChanged(async (user) => {
     document.getElementById('mainApp').classList.remove('hidden');
     document.getElementById('bottomNav').classList.add('hidden');
     loadSavedTheme();
+    adminViewMode = 'admin';
     renderAdminDashboard();
     startAdminRealtimeListeners();
+    ensureAdminModeToggleBtn();
+    if (typeof applyAppLogos === 'function') applyAppLogos();
     return;
   }
 
@@ -427,6 +534,9 @@ async function register() {
 }
 
 async function logout() {
+  sessionStorage.removeItem('tl_welcome_shown');
+  adminViewMode = 'admin';
+  if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
   stopAllRealtimeListeners();
   await fbAuth.signOut();
   isAdmin = false;
