@@ -58,12 +58,16 @@ async function adminLogin() {
   try {
     showToast('🔄 جاري التحقق...');
     isAdmin = true;
+    if (typeof adminViewMode !== 'undefined') adminViewMode = 'admin';
     await fbAuth.signInWithEmailAndPassword(email, pass);
+    if (typeof loadAdminData === 'function') await loadAdminData();
     closeModal();
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('mainApp').classList.remove('hidden');
     document.getElementById('bottomNav').classList.add('hidden');
     renderAdminDashboard();
+    if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
+    if (typeof applyAppLogos === 'function') applyAppLogos();
     showToast('✅ تم تسجيل الدخول كمسؤول');
   } catch (err) {
     isAdmin = false;
