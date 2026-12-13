@@ -8,32 +8,41 @@ const container=document.getElementById('adminServicesList');
 if(!container)return;
 
 const servicesHtml=services.map((s,index)=>`
-<div class="border rounded-2xl p-4 flex items-center gap-4" style="background:var(--bg-card);border-color:var(--border)">
+<div class="border rounded-2xl p-3.5 flex flex-col gap-3" style="background:var(--bg-card);border-color:var(--border)">
+<div class="flex items-start gap-3">
 <div class="relative flex-shrink-0">
-<img src="${s.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover border" style="border-color:var(--border)">
+<img src="${s.image||'no.jpg'}" class="w-14 h-14 rounded-xl object-cover border" style="border-color:var(--border)">
 <button type="button" onclick="quickUploadServiceImage(${index})" title="رفع صورة للكرت" class="absolute -bottom-1 -left-1 w-6 h-6 rounded-full text-[11px] flex items-center justify-center shadow border bg-white" style="border-color:var(--border)">📷</button>
 </div>
 <div class="flex-1 min-w-0">
-<h4 class="font-bold text-sm" style="color:var(--text-main)">${s.title}</h4>
-<p class="text-xs mt-0.5" style="color:var(--text-muted)">${s.desc}</p>
-<p class="text-xs font-bold mt-1 ${s.textColor}">${s.price}${s.externalUrl?' • 🔗 '+s.externalUrl:''}</p>
+<h4 class="font-bold text-sm leading-snug" style="color:var(--text-main)">${s.title}</h4>
+<p class="text-xs mt-1 leading-relaxed line-clamp-2" style="color:var(--text-muted)">${s.desc}</p>
+<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5">
+<span class="text-xs font-bold ${s.textColor}">${s.price}</span>
+${s.externalUrl?`<span class="text-[11px] truncate" dir="ltr" style="color:var(--text-muted)">🔗 ${s.externalUrl}</span>`:''}
 </div>
-<div class="flex gap-1.5 flex-wrap justify-end">
-<button onclick="moveService(${index},-1)" ${index===0?'disabled':''} title="تحريك للأعلى" class="w-8 h-9 rounded-xl flex items-center justify-center transition-all ${index===0?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
+</div>
+</div>
+<div class="flex items-center justify-between pt-2.5 border-t" style="border-color:var(--border)">
+<div class="flex items-center gap-1.5">
+<button onclick="moveService(${index},-1)" ${index===0?'disabled':''} title="تحريك للأعلى" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all ${index===0?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
 <span class="text-xs font-bold" style="color:var(--primary)">⬆️</span>
 </button>
-<button onclick="moveService(${index},1)" ${index===services.length-1?'disabled':''} title="تحريك للأسفل" class="w-8 h-9 rounded-xl flex items-center justify-center transition-all ${index===services.length-1?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
+<button onclick="moveService(${index},1)" ${index===services.length-1?'disabled':''} title="تحريك للأسفل" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all ${index===services.length-1?'opacity-30 cursor-not-allowed':'hover:opacity-80'}" style="background:rgba(30,58,95,0.08)">
 <span class="text-xs font-bold" style="color:var(--primary)">⬇️</span>
 </button>
-<button onclick="quickUploadServiceImage(${index})" title="رفع صورة الكرت" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(245,158,11,0.12)">
+</div>
+<div class="flex items-center gap-1.5">
+<button onclick="quickUploadServiceImage(${index})" title="رفع صورة الكرت" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(245,158,11,0.12)">
 <span class="text-sm">📷</span>
 </button>
-<button onclick="editService(${index})" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(59,130,246,0.1)">
+<button onclick="editService(${index})" title="تعديل" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(59,130,246,0.1)">
 <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
 </button>
-<button onclick="deleteService(${index})" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(220,38,38,0.1)">
+<button onclick="deleteService(${index})" title="حذف" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all hover:opacity-80" style="background:rgba(220,38,38,0.1)">
 <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
 </button>
+</div>
 </div>
 </div>
 `).join('');
