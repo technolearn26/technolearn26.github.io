@@ -134,11 +134,11 @@ let appLogo = '';
 let headerLogo = '';
 
 let socialLinks = {
-  facebook: 'https://facebook.com/technolearn',
-  instagram: 'https://instagram.com/technolearn',
+  facebook: 'https://www.facebook.com/share/1RFmXkv8Rr/',
+  instagram: 'https://www.instagram.com/technolearn.26?cnvx=eHlyenV3aDBxZ2Jl',
   twitter: 'https://twitter.com/technolearn',
-  telegram: 'https://t.me/technolearn',
-  whatsapp: 'https://wa.me/9647701234567'
+  telegram: 'https://t.me/technolearn892',
+  whatsapp: 'https://wa.me/9647862890657'
 };
 
 
