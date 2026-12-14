@@ -85,6 +85,21 @@ const MOSTAMSAKAT_SERVICE = {
   image: 'no.jpg'
 };
 
+const ELECTRONICS_STORE_SERVICE = {
+  id: 'electronics_store',
+  title: 'متجر القطع الإلكترونية',
+  desc: 'تسوق أردوينو وحساسات ومستلزمات المشاريع',
+  icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>',
+  color: 'from-emerald-500 to-teal-600',
+  bgLight: 'bg-emerald-50',
+  textColor: 'text-emerald-600',
+  price: 'تسوق الآن',
+  basePrice: 0,
+  isStore: true,
+  features: ['أردوينو ومتحكمات', 'حساسات متنوعة', 'توصيل سريع', 'دعم للمشاريع'],
+  image: 'no.jpg'
+};
+
 let services = [
 {id:'research',title:'إنشاء بحث علمي',desc:'بحوث أكاديمية احترافية بمعايير الجامعات',
 icon:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
@@ -120,7 +135,8 @@ EXAM_MAKER_SERVICE,
 CV_MAKER_SERVICE,
 GRAD_SUPERVISOR_SERVICE,
 CERT_MAKER_SERVICE,
-MOSTAMSAKAT_SERVICE
+MOSTAMSAKAT_SERVICE,
+ELECTRONICS_STORE_SERVICE
 ];
 
 let bannerEnabled = true;
@@ -215,6 +231,21 @@ function applySocialLinksToAuth(){
   });
 }
 
+
+let storeCart = [];
+let storeProducts = [
+  {id:'prd_uno',name:'Arduino Uno R3',category:'أردوينو ومتحكمات',price:12000,desc:'لوحة أردوينو أونو R3 مع كابل USB للمشاريع والبحوث',inStock:true,image:'no.jpg'},
+  {id:'prd_nano',name:'Arduino Nano V3',category:'أردوينو ومتحكمات',price:8000,desc:'لوحة أردوينو نانو صغيرة الحجم مناسبة للمشاريع المدمجة',inStock:true,image:'no.jpg'},
+  {id:'prd_esp32',name:'ESP32 WiFi + Bluetooth',category:'أردوينو ومتحكمات',price:13000,desc:'متحكم ذكي مدمج بواي فاي وبلوتوث لمشاريع إنترنت الأشياء IoT',inStock:true,image:'no.jpg'},
+  {id:'prd_hcsr04',name:'حساس المسافة Ultrasonic HC-SR04',category:'حساسات',price:3000,desc:'حساس قياس المسافة بالموجات فوق الصوتية بدقة عالية',inStock:true,image:'no.jpg'},
+  {id:'prd_dht11',name:'حساس الحرارة والرطوبة DHT11',category:'حساسات',price:3500,desc:'حساس رقمي لقياس درجة الحرارة والرطوبة المحيطة',inStock:true,image:'no.jpg'},
+  {id:'prd_pir',name:'حساس الحركة PIR HC-SR501',category:'حساسات',price:4000,desc:'حساس كشف الحركة بالأشعة تحت الحمراء لأنظمة الحماية',inStock:true,image:'no.jpg'},
+  {id:'prd_ir',name:'حساس الأشعة تحت الحمراء IR',category:'حساسات',price:2500,desc:'حساس تتبع المسار وتجنب العوائق للروبوتات',inStock:true,image:'no.jpg'},
+  {id:'prd_sg90',name:'محرك سيرفو Servo SG90',category:'محركات ووحدات',price:4500,desc:'محرك سيرفو دقيق بزاوية 180 درجة للروبوتات والأذرع الآلية',inStock:true,image:'no.jpg'},
+  {id:'prd_l298n',name:'درايفر محركات L298N',category:'محركات ووحدات',price:5000,desc:'وحدة قيادة والتحكم بمحركين DC أو محرك خطوي',inStock:true,image:'no.jpg'},
+  {id:'prd_bread',name:'لوحة تجارب Breadboard + أسلاك',category:'أسلاك ولوحات',price:6000,desc:'لوحة تجارب 830 نقطة مع حزمة أسلاك توصيل متعددة الألوان',inStock:true,image:'no.jpg'}
+];
+
 let orders = [];
 let subscribers = [];
 
@@ -250,11 +281,15 @@ services.push(CERT_MAKER_SERVICE);
 if(!services.some(s=>s.id==='mostamsakat'||s.externalUrl==='mostamsakat.html')){
 services.push(MOSTAMSAKAT_SERVICE);
 }
+if(!services.some(s=>s.id==='electronics_store'||s.isStore)){
+services.push(ELECTRONICS_STORE_SERVICE);
+}
 }
 if(typeof d.bannerEnabled==='boolean')bannerEnabled=d.bannerEnabled;
 if(Array.isArray(d.bannerImages))bannerImages=d.bannerImages;
 if(typeof d.technoEnabled==='boolean')technoEnabled=d.technoEnabled;
 if(Array.isArray(d.technoPages))technoPages=d.technoPages;
+if(Array.isArray(d.storeProducts)&&d.storeProducts.length>0)storeProducts=d.storeProducts;
 if(Array.isArray(d.welcomeMessages)&&d.welcomeMessages.length>0)welcomeMessages=d.welcomeMessages;
 if(d.socialLinks&&typeof d.socialLinks==='object'){
 const oldDefaults=['https://facebook.com/technolearn','https://instagram.com/technolearn','https://twitter.com/technolearn','https://t.me/technolearn','https://t.me/technolearn.26','https://wa.me/9647701234567'];
@@ -280,6 +315,7 @@ bannerEnabled,
 bannerImages,
 technoEnabled,
 technoPages,
+storeProducts,
 welcomeMessages,
 appLogo,
 headerLogo,
