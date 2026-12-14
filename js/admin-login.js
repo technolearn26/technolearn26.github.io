@@ -65,6 +65,7 @@ async function adminLogin() {
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('mainApp').classList.remove('hidden');
     document.getElementById('bottomNav').classList.add('hidden');
+    if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
     renderAdminDashboard();
     if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
     if (typeof applyAppLogos === 'function') applyAppLogos();
