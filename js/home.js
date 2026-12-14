@@ -265,6 +265,10 @@ ${s.features.map(f=>`<span class="px-1.5 py-0.5 rounded-md text-[10px] font-medi
 
 function selectService(serviceId){
 selectedService=services.find(s=>s.id===serviceId);
+if(selectedService && (selectedService.isStore || selectedService.id==='electronics_store')){
+openElectronicsStore();
+return;
+}
 if(selectedService && selectedService.externalUrl){
 window.location.href=selectedService.externalUrl;
 return;
@@ -383,4 +387,256 @@ setTimeout(()=>{navigateTo('orders');},800);
 console.error(err);
 showToast('⚠️ تعذر إرسال الطلب، تأكد من تحديث قواعد Firestore');
 }
+}
+
+// ===================== ELECTRONICS STORE =====================
+let activeStoreCategory = 'الكل';
+let storeSearchQuery = '';
+
+function openElectronicsStore(){
+  activeStoreCategory = 'الكل';
+  storeSearchQuery = '';
+  renderElectronicsStore();
+}
+
+function renderElectronicsStore(){
+  const content = document.getElementById('appContent');
+  if(!content) return;
+  const cats = ['الكل', ...Array.from(new Set(storeProducts.map(p => p.category || 'أخرى')))];
+  const q = storeSearchQuery.trim().toLowerCase();
+  const filtered = storeProducts.filter(p => {
+    const matchCat = activeStoreCategory === 'الكل' || p.category === activeStoreCategory;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.desc || '').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  const totalQty = storeCart.reduce((s, i) => s + i.qty, 0);
+  const totalPrice = storeCart.reduce((s, i) => s + (i.price * i.qty), 0);
+
+  content.innerHTML = `
+  <div class="fade-in pb-24">
+    <div class="flex items-center justify-between mb-4">
+      <button type="button" onclick="navigateTo('home')" class="px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
+        <span>→</span> رجوع للرئيسية
+      </button>
+      <button type="button" onclick="showStoreCartModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow flex items-center gap-1.5" style="background:linear-gradient(135deg,#059669,#0d9488)">
+        <span>🛒 السلة</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-emerald-700 font-black">${totalQty}</span>
+      </button>
+    </div>
+
+    <div class="rounded-2xl p-4 text-white mb-4 shadow-md" style="background:linear-gradient(135deg,#065f46 0%,#0d9488 100%)">
+      <h2 class="text-base font-black">🔌 متجر القطع الإلكترونية</h2>
+      <p class="text-xs text-white/85 mt-1">أردوينو، حساسات، محركات، ومستلزمات مشاريع التخرج</p>
+    </div>
+
+    <div class="mb-3">
+      <input type="text" value="${storeSearchQuery}" oninput="storeSearchQuery=this.value;renderElectronicsStore()" placeholder="🔍 ابحث عن قطعة (مثل: Arduino, Ultrasonic, DHT11)..." class="input-field w-full px-4 py-2.5 border rounded-xl text-xs focus:outline-none text-right" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar">
+      ${cats.map(c => `
+        <button type="button" onclick="activeStoreCategory='${c}';renderElectronicsStore()" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all ${activeStoreCategory===c?'text-white border-transparent shadow-sm':''}" style="${activeStoreCategory===c?'background:var(--primary);':'background:var(--bg-card);border-color:var(--border);color:var(--text-muted)'}">
+          ${c}
+        </button>
+      `).join('')}
+    </div>
+
+    ${filtered.length===0 ? `
+      <div class="text-center py-12 rounded-2xl border" style="background:var(--bg-card);border-color:var(--border)">
+        <p class="text-2xl mb-2">🔍</p>
+        <p class="text-sm font-bold" style="color:var(--text-main)">لا توجد منتجات مطابقة</p>
+      </div>
+    ` : `
+      <div class="grid grid-cols-2 gap-3">
+        ${filtered.map(p => {
+          const inCart = storeCart.find(i => i.id === p.id);
+          return `
+          <div class="rounded-2xl border p-3 flex flex-col justify-between shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+            <div>
+              <div class="w-full h-24 rounded-xl overflow-hidden mb-2.5 flex items-center justify-center relative" style="background:rgba(16,185,129,0.08)">
+                <img src="${p.image||'no.jpg'}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="w-full h-full items-center justify-center text-2xl hidden">🔌</div>
+                ${!p.inStock?`<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-600 text-white">نفد</span>`:''}
+              </div>
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md mb-1" style="background:rgba(16,185,129,0.1);color:#059669">${p.category||'عام'}</span>
+              <h4 class="font-bold text-xs leading-snug line-clamp-2" style="color:var(--text-main)">${p.name}</h4>
+              <p class="text-[11px] mt-1 line-clamp-2" style="color:var(--text-muted)">${p.desc||''}</p>
+            </div>
+            <div class="mt-3 pt-2 border-t" style="border-color:var(--border)">
+              <p class="font-black text-xs mb-2" style="color:var(--primary)">${Number(p.price).toLocaleString()} ${CURRENCY}</p>
+              ${!p.inStock ? `
+                <button disabled class="w-full py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-400 cursor-not-allowed">غير متوفر</button>
+              ` : inCart ? `
+                <div class="flex items-center justify-between rounded-xl px-2 py-1" style="background:rgba(16,185,129,0.12)">
+                  <button type="button" onclick="updateStoreCartQty('${p.id}',1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">+</button>
+                  <span class="font-black text-xs text-emerald-700">${inCart.qty}</span>
+                  <button type="button" onclick="updateStoreCartQty('${p.id}',-1)" class="w-6 h-6 rounded-lg bg-white text-emerald-700 font-bold text-xs flex items-center justify-center border">-</button>
+                </div>
+              ` : `
+                <button type="button" onclick="addToStoreCart('${p.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-bold text-white shadow-sm active:scale-95 transition-all" style="background:linear-gradient(135deg,#059669,#0d9488)">+ أضف للسلة</button>
+              `}
+            </div>
+          </div>
+          `;
+        }).join('')}
+      </div>
+    `}
+
+    ${totalQty > 0 ? `
+      <div class="fixed bottom-20 left-4 right-4 max-w-md mx-auto z-30">
+        <button type="button" onclick="showStoreCartModal()" class="w-full py-3.5 px-4 rounded-2xl text-white font-bold text-xs shadow-xl flex items-center justify-between" style="background:linear-gradient(135deg,#065f46,#059669)">
+          <span>🛒 إتمام الطلب (${totalQty} قطعة)</span>
+          <span class="font-black text-sm">${totalPrice.toLocaleString()} ${CURRENCY}</span>
+        </button>
+      </div>
+    ` : ''}
+  </div>
+  `;
+}
+
+function addToStoreCart(productId){
+  const p = storeProducts.find(x => x.id === productId);
+  if(!p || !p.inStock) return;
+  const existing = storeCart.find(i => i.id === productId);
+  if(existing){ existing.qty++; }
+  else { storeCart.push({id:p.id, name:p.name, price:Number(p.price), qty:1}); }
+  showToast('✅ تمت إضافة ' + p.name + ' للسلة');
+  renderElectronicsStore();
+}
+
+function updateStoreCartQty(productId, delta){
+  const idx = storeCart.findIndex(i => i.id === productId);
+  if(idx === -1) return;
+  storeCart[idx].qty += delta;
+  if(storeCart[idx].qty <= 0) storeCart.splice(idx, 1);
+  renderElectronicsStore();
+  if(!document.getElementById('modalOverlay').classList.contains('hidden') && document.getElementById('storeCheckoutAddress')){
+    showStoreCartModal();
+  }
+}
+
+function showStoreCartModal(){
+  const modal = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent = '🛒 سلة المشتريات';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  if(storeCart.length === 0){
+    body.innerHTML = `
+      <div class="text-center py-8 space-y-3">
+        <p class="text-4xl">🛒</p>
+        <p class="text-sm font-bold" style="color:var(--text-main)">السلة فارغة حالياً</p>
+        <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white" style="background:var(--primary)">تصفح القطع</button>
+      </div>
+    `;
+    return;
+  }
+
+  const total = storeCart.reduce((s, i) => s + (i.price * i.qty), 0);
+  body.innerHTML = `
+  <div class="space-y-4">
+    <div class="space-y-2 max-h-56 overflow-y-auto">
+      ${storeCart.map(item => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style="background:var(--bg-page);border-color:var(--border)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-xs truncate" style="color:var(--text-main)">${item.name}</p>
+            <p class="text-[11px] font-bold" style="color:var(--primary)">${(item.price * item.qty).toLocaleString()} ${CURRENCY}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="updateStoreCartQty('${item.id}',1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs">+</button>
+            <span class="font-bold text-xs w-5 text-center" style="color:var(--text-main)">${item.qty}</span>
+            <button type="button" onclick="updateStoreCartQty('${item.id}',-1)" class="w-6 h-6 rounded-lg bg-red-50 text-red-600 font-bold text-xs border">-</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="p-3 rounded-xl flex items-center justify-between font-black text-sm" style="background:rgba(16,185,129,0.1);color:#065f46">
+      <span>المجموع الكلي:</span>
+      <span>${total.toLocaleString()} ${CURRENCY}</span>
+    </div>
+
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">رقم الهاتف للتواصل *</label>
+      <input type="tel" id="storeCheckoutPhone" value="${currentUser?.phone||''}" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="07XXXXXXXXX">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">عنوان التوصيل *</label>
+      <input type="text" id="storeCheckoutAddress" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="المحافظة - المنطقة - أقرب نقطة دالة">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">ملاحظات إضافية (اختياري)</label>
+      <textarea id="storeCheckoutNotes" rows="2" class="input-field w-full px-3 py-2 border rounded-xl text-right text-xs resize-none" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="أي تفاصيل إضافية..."></textarea>
+    </div>
+
+    <button type="button" onclick="submitStoreOrder()" class="w-full py-3.5 rounded-2xl text-white font-bold text-sm shadow-lg" style="background:linear-gradient(135deg,#059669,#0d9488)">
+      ✅ تأكيد وإرسال الطلب
+    </button>
+  </div>
+  `;
+}
+
+async function submitStoreOrder(){
+  if(storeCart.length === 0) return;
+  const phone = document.getElementById('storeCheckoutPhone')?.value.trim() || '';
+  const address = document.getElementById('storeCheckoutAddress')?.value.trim() || '';
+  const notes = document.getElementById('storeCheckoutNotes')?.value.trim() || '';
+  if(!phone || !address){
+    showToast('⚠️ الرجاء إدخال رقم الهاتف وعنوان التوصيل');
+    return;
+  }
+
+  const totalQty = storeCart.reduce((s, i) => s + i.qty, 0);
+  const totalPrice = storeCart.reduce((s, i) => s + (i.price * i.qty), 0);
+  const itemsText = storeCart.map(i => `• ${i.name} × ${i.qty} = ${(i.price * i.qty).toLocaleString()} ${CURRENCY}`).join('\n');
+  const fullDetails = `القطع المطلوبة:\n${itemsText}\n\nرقم الهاتف: ${phone}\nالعنوان: ${address}${notes ? '\nملاحظات: ' + notes : ''}`;
+
+  const orderId = 'STR-' + new Date().getFullYear() + '-' + String(Math.floor(1000 + Math.random() * 9000));
+  const newOrder = {
+    id: orderId,
+    userId: currentUser?.uid || '',
+    userName: currentUser?.name || 'مستخدم',
+    userPhone: phone,
+    userEmail: currentUser?.email || '',
+    service: 'electronics_store',
+    title: `طلب قطع إلكترونية (${totalQty} قطعة)`,
+    details: fullDetails,
+    pages: totalQty,
+    deadline: '',
+    status: 'pending',
+    progress: 0,
+    price: totalPrice,
+    date: new Date().toISOString().split('T')[0],
+    createdAt: Date.now(),
+    steps: [
+      {label:'استلام الطلب',done:true,time:new Date().toLocaleString('ar-SA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})},
+      {label:'تجهيز القطع',done:false,time:null},
+      {label:'التوصيل',done:false,time:null},
+      {label:'التسليم',done:false,time:null}
+    ],
+    paid: false,
+    downloadUrl: null
+  };
+
+  try{
+    showToast('🔄 جاري إرسال طلب القطع...');
+    await fbDb.collection('orders').doc(orderId).set(newOrder);
+    if(currentUser?.uid){
+      await fbDb.collection('users').doc(currentUser.uid).update({
+        orders: firebase.firestore.FieldValue.increment(1)
+      }).catch(()=>{});
+    }
+    orders.unshift(newOrder);
+    storeCart = [];
+    closeModal();
+    showToast('✅ تم إرسال طلب القطع الإلكترونية بنجاح!');
+    const badge = document.getElementById('notifBadge');
+    if(badge) badge.classList.remove('hidden');
+    setTimeout(() => navigateTo('orders'), 700);
+  }catch(err){
+    console.error(err);
+    showToast('⚠️ تعذر إرسال الطلب، تحقق من الاتصال');
+  }
 }
