@@ -226,7 +226,8 @@ async function switchToAdminView() {
   document.getElementById('bottomNav').classList.add('hidden');
   await loadAdminData();
   loadSavedTheme();
-  renderAdminDashboard();
+  if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
+    renderAdminDashboard();
   startAdminRealtimeListeners();
   ensureAdminModeToggleBtn();
   if (typeof applyAppLogos === 'function') applyAppLogos();
@@ -404,6 +405,7 @@ fbAuth.onAuthStateChanged(async (user) => {
     document.getElementById('bottomNav').classList.add('hidden');
     loadSavedTheme();
     adminViewMode = 'admin';
+    if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
     renderAdminDashboard();
     startAdminRealtimeListeners();
     ensureAdminModeToggleBtn();
