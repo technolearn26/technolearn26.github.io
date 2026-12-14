@@ -93,7 +93,7 @@ const ELECTRONICS_STORE_SERVICE = {
   color: 'from-emerald-500 to-teal-600',
   bgLight: 'bg-emerald-50',
   textColor: 'text-emerald-600',
-  price: 'تسوق الآن',
+  price: '🛍️ اطلب قطعك الآن',
   basePrice: 0,
   isStore: true,
   features: ['أردوينو ومتحكمات', 'حساسات متنوعة', 'توصيل سريع', 'دعم للمشاريع'],
@@ -281,8 +281,11 @@ services.push(CERT_MAKER_SERVICE);
 if(!services.some(s=>s.id==='mostamsakat'||s.externalUrl==='mostamsakat.html')){
 services.push(MOSTAMSAKAT_SERVICE);
 }
-if(!services.some(s=>s.id==='electronics_store'||s.isStore)){
+const existingStore=services.find(s=>s.id==='electronics_store'||s.isStore);
+if(!existingStore){
 services.push(ELECTRONICS_STORE_SERVICE);
+}else if(existingStore.price==='مجاني'||existingStore.price==='تسوق الآن'){
+existingStore.price='🛍️ اطلب قطعك الآن';
 }
 }
 if(typeof d.bannerEnabled==='boolean')bannerEnabled=d.bannerEnabled;
