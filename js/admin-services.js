@@ -172,7 +172,39 @@ ${(typeof headerLogo!=='undefined'&&headerLogo)?`<button type="button" onclick="
 </div>
 `;
 
-container.innerHTML=logoHtml+servicesHtml+bannerHtml+technoHtml+socialHtml;
+
+const storeAdminHtml=`
+<div class="mt-6 pt-5 border-t" style="border-color:var(--border)">
+<div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+<div>
+<h4 class="font-bold text-sm" style="color:var(--text-main)">🔌 إدارة متجر القطع الإلكترونية</h4>
+<p class="text-[11px]" style="color:var(--text-muted)">إضافة وتعديل الأردوينو والحساسات والأسعار والصور</p>
+</div>
+<button type="button" onclick="showAddStoreProductForm()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background:linear-gradient(135deg,#059669,#0d9488)">+ إضافة قطعة</button>
+</div>
+<div class="space-y-2.5">
+${(typeof storeProducts!=='undefined'?storeProducts:[]).map((p,idx)=>`
+<div class="p-3 rounded-2xl border flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
+<div class="relative flex-shrink-0">
+<img src="${p.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover border" style="border-color:var(--border)">
+<button type="button" onclick="quickUploadStoreProductImage(${idx})" title="رفع صورة القطعة" class="absolute -bottom-1 -left-1 w-5 h-5 rounded-full text-[10px] flex items-center justify-center shadow border bg-white">📷</button>
+</div>
+<div class="flex-1 min-w-0">
+<h5 class="font-bold text-xs truncate" style="color:var(--text-main)">${p.name}</h5>
+<p class="text-[11px] truncate" style="color:var(--text-muted)">${p.category} • ${Number(p.price).toLocaleString()} ${CURRENCY}</p>
+</div>
+<div class="flex items-center gap-1">
+<button type="button" onclick="toggleStoreProductStock(${idx})" class="px-2 py-1 rounded-lg text-[10px] font-bold ${p.inStock?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${p.inStock?'متوفر':'نفد'}</button>
+<button type="button" onclick="editStoreProduct(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-50 text-blue-600 text-xs">✏️</button>
+<button type="button" onclick="deleteStoreProduct(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center bg-red-50 text-red-600 text-xs">🗑️</button>
+</div>
+</div>
+`).join('')}
+</div>
+</div>
+`;
+
+container.innerHTML=logoHtml+servicesHtml+storeAdminHtml+bannerHtml+technoHtml+socialHtml;
 }
 
 
@@ -593,4 +625,170 @@ if(typeof applyAppLogos==='function')applyAppLogos();
 await saveAppSettings();
 renderAdminServices();
 showToast('↺ تم استعادة الشعار الافتراضي');
+}
+
+
+// ===================== STORE PRODUCTS ADMIN =====================
+let uploadedStoreProductImg = '';
+
+function quickUploadStoreProductImage(index){
+  let input=document.getElementById('quickStoreImgInput');
+  if(!input){
+    input=document.createElement('input');
+    input.type='file';
+    input.id='quickStoreImgInput';
+    input.accept='image/*';
+    input.className='hidden';
+    document.body.appendChild(input);
+  }
+  input.value='';
+  input.onchange=async function(){
+    if(!input.files||!input.files[0])return;
+    try{
+      showToast('🔄 جاري رفع صورة القطعة...');
+      storeProducts[index].image=await compressImageToBase64(input.files[0],320,0.8);
+      await saveAppSettings();
+      renderAdminServices();
+      showToast('✅ تم تحديث صورة القطعة');
+    }catch(err){
+      console.error(err);
+      showToast('⚠️ تعذر رفع الصورة');
+    }
+  };
+  input.click();
+}
+
+async function toggleStoreProductStock(index){
+  storeProducts[index].inStock = !storeProducts[index].inStock;
+  await saveAppSettings();
+  renderAdminServices();
+  showToast(storeProducts[index].inStock ? '✅ تم تفعيل توفر القطعة' : '⚠️ تم تحديد القطعة كغير متوفرة');
+}
+
+async function deleteStoreProduct(index){
+  if(!confirm('هل تريد حذف "' + storeProducts[index].name + '" من المتجر؟')) return;
+  storeProducts.splice(index, 1);
+  await saveAppSettings();
+  renderAdminServices();
+  showToast('🗑️ تم حذف القطعة');
+}
+
+function showAddStoreProductForm(){
+  uploadedStoreProductImg='';
+  const modal=document.getElementById('modalOverlay');
+  const body=document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent='🔌 إضافة قطعة إلكترونية';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  body.innerHTML=`
+  <div class="space-y-3.5">
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">اسم القطعة *</label>
+      <input type="text" id="newPrdName" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="مثال: Arduino Mega 2560">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">القسم *</label>
+      <select id="newPrdCat" class="input-field w-full px-3 py-2.5 border rounded-xl text-xs" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
+        <option value="أردوينو ومتحكمات">أردوينو ومتحكمات</option>
+        <option value="حساسات">حساسات</option>
+        <option value="محركات ووحدات">محركات ووحدات</option>
+        <option value="أسلاك ولوحات">أسلاك ولوحات</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">السعر (${CURRENCY}) *</label>
+      <input type="number" id="newPrdPrice" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="10000">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">وصف مختصر</label>
+      <input type="text" id="newPrdDesc" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)" placeholder="مواصفات القطعة">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">صورة القطعة (اختياري)</label>
+      <input type="file" accept="image/*" onchange="handleStoreProductImgUpload(this)" class="w-full text-xs">
+    </div>
+    <button type="button" onclick="addStoreProduct()" class="w-full py-3 rounded-xl text-white font-bold text-xs" style="background:linear-gradient(135deg,#059669,#0d9488)">إضافة للمتجر</button>
+  </div>
+  `;
+}
+
+async function handleStoreProductImgUpload(input){
+  if(input.files&&input.files[0]){
+    uploadedStoreProductImg=await compressImageToBase64(input.files[0],320,0.8);
+  }
+}
+
+async function addStoreProduct(){
+  const name=document.getElementById('newPrdName').value.trim();
+  const category=document.getElementById('newPrdCat').value;
+  const price=parseInt(document.getElementById('newPrdPrice').value);
+  const desc=document.getElementById('newPrdDesc').value.trim();
+  if(!name||isNaN(price)){showToast('⚠️ أدخل اسم القطعة والسعر');return;}
+  storeProducts.push({
+    id:'prd_'+Date.now(),
+    name,
+    category,
+    price,
+    desc,
+    inStock:true,
+    image:uploadedStoreProductImg||'no.jpg'
+  });
+  await saveAppSettings();
+  closeModal();
+  renderAdminServices();
+  showToast('✅ تمت إضافة القطعة للمتجر');
+}
+
+function editStoreProduct(index){
+  uploadedStoreProductImg='';
+  const p=storeProducts[index];
+  const modal=document.getElementById('modalOverlay');
+  const body=document.getElementById('modalBody');
+  document.getElementById('modalTitle').textContent='✏️ تعديل قطعة';
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  body.innerHTML=`
+  <div class="space-y-3.5">
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">اسم القطعة</label>
+      <input type="text" id="editPrdName" value="${p.name}" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">القسم</label>
+      <select id="editPrdCat" class="input-field w-full px-3 py-2.5 border rounded-xl text-xs" style="background:var(--bg-card);border-color:var(--border);color:var(--text-main)">
+        ${['أردوينو ومتحكمات','حساسات','محركات ووحدات','أسلاك ولوحات'].map(c=>`<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">السعر (${CURRENCY})</label>
+      <input type="number" id="editPrdPrice" value="${p.price}" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">وصف مختصر</label>
+      <input type="text" id="editPrdDesc" value="${p.desc||''}" class="input-field w-full px-3 py-2.5 border rounded-xl text-right text-xs" style="background:var(--bg-page);border-color:var(--border);color:var(--text-main)">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1" style="color:var(--text-main)">تغيير الصورة (اختياري)</label>
+      <input type="file" accept="image/*" onchange="handleStoreProductImgUpload(this)" class="w-full text-xs">
+    </div>
+    <button type="button" onclick="saveStoreProductEdit(${index})" class="w-full py-3 rounded-xl text-white font-bold text-xs" style="background:var(--primary)">حفظ التغييرات</button>
+  </div>
+  `;
+}
+
+async function saveStoreProductEdit(index){
+  const name=document.getElementById('editPrdName').value.trim();
+  const category=document.getElementById('editPrdCat').value;
+  const price=parseInt(document.getElementById('editPrdPrice').value);
+  const desc=document.getElementById('editPrdDesc').value.trim();
+  if(!name||isNaN(price)){showToast('⚠️ أدخل الاسم والسعر');return;}
+  storeProducts[index].name=name;
+  storeProducts[index].category=category;
+  storeProducts[index].price=price;
+  storeProducts[index].desc=desc;
+  if(uploadedStoreProductImg) storeProducts[index].image=uploadedStoreProductImg;
+  await saveAppSettings();
+  closeModal();
+  renderAdminServices();
+  showToast('✅ تم تحديث القطعة');
 }
