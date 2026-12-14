@@ -350,7 +350,7 @@ if(!title||!desc||isNaN(price)){showToast('⚠️ الرجاء تعبئة الا
 services[index].title=title;
 services[index].desc=desc;
 services[index].basePrice=price;
-services[index].price=price===0?'مجاني':'يبدأ من '+price.toLocaleString()+' '+CURRENCY;
+services[index].price=(services[index].isStore||services[index].id==='electronics_store')?'🛍️ اطلب قطعك الآن':(price===0?'مجاني':'يبدأ من '+price.toLocaleString()+' '+CURRENCY);
 if(externalUrl)services[index].externalUrl=externalUrl;
 else delete services[index].externalUrl;
 if(uploadedServiceImg)services[index].image=uploadedServiceImg;
