@@ -9,6 +9,7 @@ function isAdminEmail(email) {
 let unsubscribeUserOrdersLive = null;
 let unsubscribeUserChatSummary = null;
 let adminViewMode = 'admin';
+let welcomeShownThisLoad = false;
 let unsubscribeAdminOrdersLive = null;
 let unsubscribeAdminUsersLive = null;
 
@@ -301,11 +302,11 @@ async function enterUserApp(user, data = {}) {
   loadSavedTheme();
   navigateTo('home');
 
-  if (!sessionStorage.getItem('tl_welcome_shown')) {
-    const activeMsg = welcomeMessages.find(m => m.active);
+  if (!welcomeShownThisLoad) {
+    const activeMsg = (Array.isArray(welcomeMessages) && (welcomeMessages.find(m => m.active) || welcomeMessages[0])) || null;
     if (activeMsg) {
-      sessionStorage.setItem('tl_welcome_shown', '1');
-      setTimeout(() => showWelcomePopup(activeMsg), 500);
+      welcomeShownThisLoad = true;
+      setTimeout(() => showWelcomePopup(activeMsg), 600);
     }
   }
   if (typeof applyAppLogos === 'function') applyAppLogos();
@@ -536,7 +537,7 @@ async function register() {
 }
 
 async function logout() {
-  sessionStorage.removeItem('tl_welcome_shown');
+  welcomeShownThisLoad = false;
   adminViewMode = 'admin';
   if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
   stopAllRealtimeListeners();
