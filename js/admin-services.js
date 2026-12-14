@@ -173,38 +173,8 @@ ${(typeof headerLogo!=='undefined'&&headerLogo)?`<button type="button" onclick="
 `;
 
 
-const storeAdminHtml=`
-<div class="mt-6 pt-5 border-t" style="border-color:var(--border)">
-<div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-<div>
-<h4 class="font-bold text-sm" style="color:var(--text-main)">🔌 إدارة متجر القطع الإلكترونية</h4>
-<p class="text-[11px]" style="color:var(--text-muted)">إضافة وتعديل الأردوينو والحساسات والأسعار والصور</p>
-</div>
-<button type="button" onclick="showAddStoreProductForm()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style="background:linear-gradient(135deg,#059669,#0d9488)">+ إضافة قطعة</button>
-</div>
-<div class="space-y-2.5">
-${(typeof storeProducts!=='undefined'?storeProducts:[]).map((p,idx)=>`
-<div class="p-3 rounded-2xl border flex items-center gap-3" style="background:var(--bg-card);border-color:var(--border)">
-<div class="relative flex-shrink-0">
-<img src="${p.image||'no.jpg'}" class="w-12 h-12 rounded-xl object-cover border" style="border-color:var(--border)">
-<button type="button" onclick="quickUploadStoreProductImage(${idx})" title="رفع صورة القطعة" class="absolute -bottom-1 -left-1 w-5 h-5 rounded-full text-[10px] flex items-center justify-center shadow border bg-white">📷</button>
-</div>
-<div class="flex-1 min-w-0">
-<h5 class="font-bold text-xs truncate" style="color:var(--text-main)">${p.name}</h5>
-<p class="text-[11px] truncate" style="color:var(--text-muted)">${p.category} • ${Number(p.price).toLocaleString()} ${CURRENCY}</p>
-</div>
-<div class="flex items-center gap-1">
-<button type="button" onclick="toggleStoreProductStock(${idx})" class="px-2 py-1 rounded-lg text-[10px] font-bold ${p.inStock?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${p.inStock?'متوفر':'نفد'}</button>
-<button type="button" onclick="editStoreProduct(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-50 text-blue-600 text-xs">✏️</button>
-<button type="button" onclick="deleteStoreProduct(${idx})" class="w-7 h-7 rounded-lg flex items-center justify-center bg-red-50 text-red-600 text-xs">🗑️</button>
-</div>
-</div>
-`).join('')}
-</div>
-</div>
-`;
 
-container.innerHTML=logoHtml+servicesHtml+storeAdminHtml+bannerHtml+technoHtml+socialHtml;
+container.innerHTML=logoHtml+servicesHtml+bannerHtml+technoHtml+socialHtml;
 }
 
 
@@ -648,7 +618,7 @@ function quickUploadStoreProductImage(index){
       showToast('🔄 جاري رفع صورة القطعة...');
       storeProducts[index].image=await compressImageToBase64(input.files[0],320,0.8);
       await saveAppSettings();
-      renderAdminServices();
+      if(typeof renderAdminStoreProducts==='function')renderAdminStoreProducts();
       showToast('✅ تم تحديث صورة القطعة');
     }catch(err){
       console.error(err);
@@ -661,7 +631,7 @@ function quickUploadStoreProductImage(index){
 async function toggleStoreProductStock(index){
   storeProducts[index].inStock = !storeProducts[index].inStock;
   await saveAppSettings();
-  renderAdminServices();
+  if(typeof renderAdminStoreProducts==='function')renderAdminStoreProducts();
   showToast(storeProducts[index].inStock ? '✅ تم تفعيل توفر القطعة' : '⚠️ تم تحديد القطعة كغير متوفرة');
 }
 
@@ -669,7 +639,7 @@ async function deleteStoreProduct(index){
   if(!confirm('هل تريد حذف "' + storeProducts[index].name + '" من المتجر؟')) return;
   storeProducts.splice(index, 1);
   await saveAppSettings();
-  renderAdminServices();
+  if(typeof renderAdminStoreProducts==='function')renderAdminStoreProducts();
   showToast('🗑️ تم حذف القطعة');
 }
 
@@ -735,7 +705,7 @@ async function addStoreProduct(){
   });
   await saveAppSettings();
   closeModal();
-  renderAdminServices();
+  if(typeof renderAdminStoreProducts==='function')renderAdminStoreProducts();
   showToast('✅ تمت إضافة القطعة للمتجر');
 }
 
@@ -789,6 +759,299 @@ async function saveStoreProductEdit(index){
   if(uploadedStoreProductImg) storeProducts[index].image=uploadedStoreProductImg;
   await saveAppSettings();
   closeModal();
-  renderAdminServices();
+  if(typeof renderAdminStoreProducts==='function')renderAdminStoreProducts();
   showToast('✅ تم تحديث القطعة');
+}
+
+
+// ===================== ANALYTICS & INDEPENDENT PRODUCTS TAB =====================
+function wrapAdminDashboardRenderer(){
+  if(typeof window.renderAdminDashboard==='function' && !window.renderAdminDashboard._tlEnhanced){
+    const origRender=window.renderAdminDashboard;
+    window.renderAdminDashboard=function(...args){
+      const res=origRender.apply(this,args);
+      setTimeout(injectAdminAnalyticsAndProductsTabs,0);
+      return res;
+    };
+    window.renderAdminDashboard._tlEnhanced=true;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', wrapAdminDashboardRenderer);
+
+function _getAdminTabButtons(appContent){
+  const allBtns=Array.from(appContent.querySelectorAll('button'));
+  const ordersBtn=allBtns.find(b=>b.textContent.includes('الطلبات'));
+  if(!ordersBtn||!ordersBtn.parentElement)return {tabBar:null,ordersBtn:null,buttons:[]};
+  const tabBar=ordersBtn.parentElement;
+  const buttons=Array.from(tabBar.querySelectorAll('button'));
+  return {tabBar,ordersBtn,buttons};
+}
+
+function _hideCustomAdminPanels(){
+  const a=document.getElementById('adminAnalyticsPanel');
+  const p=document.getElementById('adminStoreProductsPanel');
+  if(a)a.classList.add('hidden');
+  if(p)p.classList.add('hidden');
+  const appContent=document.getElementById('appContent');
+  if(appContent){
+    Array.from(appContent.children).forEach(ch=>{
+      if(ch.dataset.tlHiddenByCustom==='1'){
+        ch.classList.remove('hidden');
+        delete ch.dataset.tlHiddenByCustom;
+      }
+    });
+  }
+  ['adminTabAnalytics','adminTabProducts'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(b){
+      b.style.background='var(--bg-card)';
+      b.style.color='var(--text-muted)';
+      b.style.border='1px solid var(--border)';
+    }
+  });
+}
+
+function _showCustomAdminPanel(panelId, btnId){
+  const appContent=document.getElementById('appContent');
+  if(!appContent)return;
+  const {tabBar,buttons}=_getAdminTabButtons(appContent);
+
+  // Deactivate original tab buttons visually
+  buttons.forEach(b=>{
+    if(b.id!=='adminTabAnalytics'&&b.id!=='adminTabProducts'){
+      b.classList.remove('active','text-white');
+      b.style.background='var(--bg-card)';
+      b.style.color='var(--text-muted)';
+    }
+  });
+
+  // Hide original sibling content sections (keep tabBar and header cards if any above tabBar)
+  let passedTabBar=false;
+  Array.from(appContent.children).forEach(ch=>{
+    if(ch===tabBar || ch.contains(tabBar)){
+      passedTabBar=true;
+      return;
+    }
+    if(passedTabBar && ch.id!=='adminAnalyticsPanel' && ch.id!=='adminStoreProductsPanel'){
+      if(!ch.classList.contains('hidden')){
+        ch.classList.add('hidden');
+        ch.dataset.tlHiddenByCustom='1';
+      }
+    }
+  });
+
+  ['adminAnalyticsPanel','adminStoreProductsPanel'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.toggle('hidden', id!==panelId);
+  });
+
+  ['adminTabAnalytics','adminTabProducts'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(!b)return;
+    if(id===btnId){
+      b.style.background='var(--primary)';
+      b.style.color='#fff';
+      b.style.border='1px solid transparent';
+    }else{
+      b.style.background='var(--bg-card)';
+      b.style.color='var(--text-muted)';
+      b.style.border='1px solid var(--border)';
+    }
+  });
+}
+
+function injectAdminAnalyticsAndProductsTabs(){
+  const appContent=document.getElementById('appContent');
+  if(!appContent)return;
+  const {tabBar,ordersBtn,buttons}=_getAdminTabButtons(appContent);
+  if(!tabBar||!ordersBtn)return;
+
+  if(document.getElementById('adminTabAnalytics'))return;
+
+  // Bind cleanup when any original tab button is clicked
+  buttons.forEach(b=>{
+    b.addEventListener('click', ()=>{
+      _hideCustomAdminPanels();
+    });
+  });
+
+  const baseCls=ordersBtn.className.replace(/active|text-white/g,'').trim();
+
+  // 1. Analytics Tab BEFORE Orders
+  const analyticsBtn=document.createElement('button');
+  analyticsBtn.type='button';
+  analyticsBtn.id='adminTabAnalytics';
+  analyticsBtn.className=baseCls||'px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all';
+  analyticsBtn.style.cssText='background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);';
+  analyticsBtn.textContent='📊 تحليلات';
+  analyticsBtn.onclick=()=>{
+    _showCustomAdminPanel('adminAnalyticsPanel','adminTabAnalytics');
+    renderAdminAnalytics();
+  };
+  tabBar.insertBefore(analyticsBtn, ordersBtn);
+
+  // 2. Independent Products Tab (after Services/الأقسام or at end of tabBar)
+  const servicesTabBtn=buttons.find(b=>b.textContent.includes('الأقسام')||b.textContent.includes('الخدمات'));
+  const productsBtn=document.createElement('button');
+  productsBtn.type='button';
+  productsBtn.id='adminTabProducts';
+  productsBtn.className=baseCls||'px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all';
+  productsBtn.style.cssText='background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);';
+  productsBtn.textContent='🔌 المنتجات';
+  productsBtn.onclick=()=>{
+    _showCustomAdminPanel('adminStoreProductsPanel','adminTabProducts');
+    renderAdminStoreProducts();
+  };
+  if(servicesTabBtn && servicesTabBtn.nextSibling){
+    tabBar.insertBefore(productsBtn, servicesTabBtn.nextSibling);
+  }else{
+    tabBar.appendChild(productsBtn);
+  }
+
+  // Create panels
+  const analyticsPanel=document.createElement('div');
+  analyticsPanel.id='adminAnalyticsPanel';
+  analyticsPanel.className='hidden mt-4 fade-in';
+  appContent.appendChild(analyticsPanel);
+
+  const productsPanel=document.createElement('div');
+  productsPanel.id='adminStoreProductsPanel';
+  productsPanel.className='hidden mt-4 fade-in';
+  appContent.appendChild(productsPanel);
+}
+
+function renderAdminAnalytics(){
+  const panel=document.getElementById('adminAnalyticsPanel');
+  if(!panel)return;
+
+  const totalOrders=orders.length;
+  const pendingOrders=orders.filter(o=>o.status==='pending').length;
+  const activeOrders=orders.filter(o=>o.status==='in_progress'||o.status==='processing').length;
+  const doneOrders=orders.filter(o=>o.status==='completed'||o.status==='delivered').length;
+  const storeOrdersCount=orders.filter(o=>o.service==='electronics_store').length;
+  const serviceOrdersCount=totalOrders-storeOrdersCount;
+  const totalRevenue=orders.reduce((sum,o)=>sum+(Number(o.price)||0),0);
+  const completedRevenue=orders.filter(o=>o.status==='completed'||o.status==='delivered').reduce((sum,o)=>sum+(Number(o.price)||0),0);
+  const totalSubs=Array.isArray(subscribers)?subscribers.length:0;
+  const totalProducts=typeof storeProducts!=='undefined'?storeProducts.length:0;
+  const inStockProducts=typeof storeProducts!=='undefined'?storeProducts.filter(p=>p.inStock).length:0;
+
+  // Top services breakdown
+  const countsMap={};
+  orders.forEach(o=>{
+    const key=o.service||'other';
+    countsMap[key]=(countsMap[key]||0)+1;
+  });
+  const topList=Object.entries(countsMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  panel.innerHTML=`
+  <div class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+        <p class="text-[11px] font-bold" style="color:var(--text-muted)">💰 إجمالي قيمة الطلبات</p>
+        <p class="text-lg font-black mt-1" style="color:var(--primary)">${totalRevenue.toLocaleString()} <span class="text-xs">${CURRENCY}</span></p>
+        <p class="text-[10px] mt-1 text-emerald-600 font-bold">المكتمل: ${completedRevenue.toLocaleString()} ${CURRENCY}</p>
+      </div>
+      <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+        <p class="text-[11px] font-bold" style="color:var(--text-muted)">📦 إجمالي الطلبات</p>
+        <p class="text-lg font-black mt-1" style="color:var(--text-main)">${totalOrders}</p>
+        <p class="text-[10px] mt-1" style="color:var(--text-muted)">خدمات: ${serviceOrdersCount} • متجر: ${storeOrdersCount}</p>
+      </div>
+      <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+        <p class="text-[11px] font-bold" style="color:var(--text-muted)">👥 المشتركين</p>
+        <p class="text-lg font-black mt-1" style="color:var(--text-main)">${totalSubs}</p>
+        <p class="text-[10px] mt-1 text-blue-600 font-bold">مسجلين بالتطبيق</p>
+      </div>
+      <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+        <p class="text-[11px] font-bold" style="color:var(--text-muted)">🔌 منتجات المتجر</p>
+        <p class="text-lg font-black mt-1" style="color:#059669">${totalProducts}</p>
+        <p class="text-[10px] mt-1" style="color:var(--text-muted)">متوفر: ${inStockProducts} • نفد: ${totalProducts-inStockProducts}</p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+      <h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">📈 حالة الطلبات</h4>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2.5 rounded-xl bg-amber-50 text-amber-700">
+          <p class="text-base font-black">${pendingOrders}</p>
+          <p class="text-[11px] font-bold">قيد الانتظار</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-blue-50 text-blue-700">
+          <p class="text-base font-black">${activeOrders}</p>
+          <p class="text-[11px] font-bold">قيد التنفيذ</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700">
+          <p class="text-base font-black">${doneOrders}</p>
+          <p class="text-[11px] font-bold">مكتمل</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+      <h4 class="font-bold text-sm mb-3" style="color:var(--text-main)">🏆 الأكثر طلباً</h4>
+      ${topList.length===0?'<p class="text-xs text-center py-4" style="color:var(--text-muted)">لا توجد طلبات مسجلة بعد</p>':topList.map(([svcId,cnt])=>{
+        const svc=services.find(s=>s.id===svcId);
+        const name=svc?svc.title:(svcId==='electronics_store'?'متجر القطع الإلكترونية':svcId);
+        const pct=totalOrders?Math.round((cnt/totalOrders)*100):0;
+        return `
+        <div class="mb-2.5 last:mb-0">
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span style="color:var(--text-main)">${name}</span>
+            <span style="color:var(--primary)">${cnt} (${pct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--bg-page)">
+            <div class="h-full rounded-full" style="width:${pct}%;background:var(--primary)"></div>
+          </div>
+        </div>
+        `;
+      }).join('')}
+    </div>
+  </div>
+  `;
+}
+
+function renderAdminStoreProducts(){
+  const panel=document.getElementById('adminStoreProductsPanel');
+  if(!panel)return;
+  const list=typeof storeProducts!=='undefined'?storeProducts:[];
+  panel.innerHTML=`
+  <div class="space-y-3">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <div>
+        <h3 class="font-bold text-sm" style="color:var(--text-main)">🔌 إدارة المنتجات (المتجر الإلكتروني)</h3>
+        <p class="text-[11px]" style="color:var(--text-muted)">إدارة مستقلة للأردوينو والحساسات والأسعار والمخزون</p>
+      </div>
+      <button type="button" onclick="showAddStoreProductForm()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm" style="background:linear-gradient(135deg,#059669,#0d9488)">+ إضافة منتج</button>
+    </div>
+    <div class="space-y-2.5">
+      ${list.length===0?'<p class="text-xs text-center py-8 rounded-2xl border" style="background:var(--bg-card);border-color:var(--border);color:var(--text-muted)">لا توجد منتجات حالياً</p>':list.map((p,idx)=>`
+      <div class="p-3.5 rounded-2xl border flex flex-col gap-2.5" style="background:var(--bg-card);border-color:var(--border)">
+        <div class="flex items-start gap-3">
+          <div class="relative flex-shrink-0">
+            <img src="${p.image||'no.jpg'}" class="w-14 h-14 rounded-xl object-cover border" style="border-color:var(--border)">
+            <button type="button" onclick="quickUploadStoreProductImage(${idx})" title="رفع صورة المنتج" class="absolute -bottom-1 -left-1 w-6 h-6 rounded-full text-[11px] flex items-center justify-center shadow border bg-white">📷</button>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h5 class="font-bold text-sm leading-snug" style="color:var(--text-main)">${p.name}</h5>
+            <p class="text-xs mt-0.5 line-clamp-2" style="color:var(--text-muted)">${p.desc||''}</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs font-black" style="color:var(--primary)">${Number(p.price).toLocaleString()} ${CURRENCY}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-md font-bold" style="background:rgba(16,185,129,0.1);color:#059669">${p.category||'عام'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t" style="border-color:var(--border)">
+          <button type="button" onclick="toggleStoreProductStock(${idx})" class="px-3 py-1 rounded-xl text-xs font-bold ${p.inStock?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${p.inStock?'✅ متوفر':'🚫 نفد'}</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="quickUploadStoreProductImage(${idx})" class="w-8 h-8 rounded-xl flex items-center justify-center bg-amber-50 text-sm">📷</button>
+            <button type="button" onclick="editStoreProduct(${idx})" class="w-8 h-8 rounded-xl flex items-center justify-center bg-blue-50 text-blue-600 text-sm">✏️</button>
+            <button type="button" onclick="deleteStoreProduct(${idx})" class="w-8 h-8 rounded-xl flex items-center justify-center bg-red-50 text-red-600 text-sm">🗑️</button>
+          </div>
+        </div>
+      </div>
+      `).join('')}
+    </div>
+  </div>
+  `;
 }
