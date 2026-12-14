@@ -793,15 +793,10 @@ function _hideCustomAdminPanels(){
   const p=document.getElementById('adminStoreProductsPanel');
   if(a)a.classList.add('hidden');
   if(p)p.classList.add('hidden');
-  const appContent=document.getElementById('appContent');
-  if(appContent){
-    Array.from(appContent.children).forEach(ch=>{
-      if(ch.dataset.tlHiddenByCustom==='1'){
-        ch.classList.remove('hidden');
-        delete ch.dataset.tlHiddenByCustom;
-      }
-    });
-  }
+  document.querySelectorAll('[data-tl-hidden-by-custom="1"]').forEach(el=>{
+    el.classList.remove('hidden');
+    delete el.dataset.tlHiddenByCustom;
+  });
   ['adminTabAnalytics','adminTabProducts'].forEach(id=>{
     const b=document.getElementById(id);
     if(b){
@@ -812,12 +807,19 @@ function _hideCustomAdminPanels(){
   });
 }
 
+function _markHiddenByCustom(el){
+  if(!el || el.id==='adminAnalyticsPanel' || el.id==='adminStoreProductsPanel')return;
+  if(!el.classList.contains('hidden')){
+    el.classList.add('hidden');
+    el.dataset.tlHiddenByCustom='1';
+  }
+}
+
 function _showCustomAdminPanel(panelId, btnId){
   const appContent=document.getElementById('appContent');
   if(!appContent)return;
   const {tabBar,buttons}=_getAdminTabButtons(appContent);
 
-  // Deactivate original tab buttons visually
   buttons.forEach(b=>{
     if(b.id!=='adminTabAnalytics'&&b.id!=='adminTabProducts'){
       b.classList.remove('active','text-white');
@@ -826,18 +828,26 @@ function _showCustomAdminPanel(panelId, btnId){
     }
   });
 
-  // Hide original sibling content sections (keep tabBar and header cards if any above tabBar)
-  let passedTabBar=false;
-  Array.from(appContent.children).forEach(ch=>{
-    if(ch===tabBar || ch.contains(tabBar)){
-      passedTabBar=true;
-      return;
+  // Walk up from tabBar to appContent and hide ALL siblings after tabBar/ancestor at every level
+  let curr=tabBar;
+  while(curr && curr!==appContent.parentElement){
+    const parent=curr.parentElement;
+    if(parent){
+      let passed=false;
+      Array.from(parent.children).forEach(ch=>{
+        if(ch===curr){passed=true;return;}
+        if(passed)_markHiddenByCustom(ch);
+      });
     }
-    if(passedTabBar && ch.id!=='adminAnalyticsPanel' && ch.id!=='adminStoreProductsPanel'){
-      if(!ch.classList.contains('hidden')){
-        ch.classList.add('hidden');
-        ch.dataset.tlHiddenByCustom='1';
-      }
+    if(curr===appContent)break;
+    curr=parent;
+  }
+
+  // Also explicitly hide known admin content containers if they sit elsewhere
+  ['adminServicesList','adminOrdersList','adminSubscribersList','adminMessagesList','adminChatsList','adminOrderFilter'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && (!tabBar || !el.contains(tabBar))){
+      _markHiddenByCustom(el);
     }
   });
 
@@ -1003,6 +1013,27 @@ function renderAdminAnalytics(){
           <div class="w-full h-2 rounded-full overflow-hidden" style="background:var(--bg-page)">
             <div class="h-full rounded-full" style="width:${pct}%;background:var(--primary)"></div>
           </div>
+        </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="p-4 rounded-2xl border shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="font-bold text-sm" style="color:var(--text-main)">📦 أحدث الطلبات الواردة</h4>
+        <button type="button" onclick="const ob=Array.from(document.querySelectorAll('#appContent button')).find(b=>b.id!=='adminTabAnalytics'&&b.textContent.includes('الطلبات'));if(ob)ob.click();" class="text-xs font-bold" style="color:var(--primary)">إدارة الطلبات ←</button>
+      </div>
+      ${orders.length===0?'<p class="text-xs text-center py-3" style="color:var(--text-muted)">لا توجد طلبات حالياً</p>':orders.slice(0,5).map(o=>{
+        const isDone=o.status==='completed'||o.status==='delivered';
+        const badgeCls=isDone?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700';
+        const badgeTxt=isDone?'مكتمل':'قيد التنفيذ';
+        return `
+        <div class="flex items-center justify-between gap-2 py-2 border-b last:border-b-0" style="border-color:var(--border)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-xs truncate" style="color:var(--text-main)">${o.title}</p>
+            <p class="text-[10px]" style="color:var(--text-muted)">${o.userName||'عميل'} • ${(Number(o.price)||0).toLocaleString()} ${CURRENCY}</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${badgeTxt}</span>
         </div>
         `;
       }).join('')}
