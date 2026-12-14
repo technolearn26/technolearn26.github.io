@@ -1,3 +1,35 @@
+function renderHomeRecentOrders(){
+  if(!Array.isArray(orders)||orders.length===0)return '';
+  const latest=orders.slice(0,3);
+  return `
+  <div class="mb-6 fade-in">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-sm flex items-center gap-2" style="color:var(--text-main)">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>طلباتي الأخيرة (${orders.length})
+      </h3>
+      <button type="button" onclick="navigateTo('orders')" class="text-xs font-bold" style="color:var(--primary)">عرض الكل ←</button>
+    </div>
+    <div class="space-y-2">
+      ${latest.map(o=>{
+        const isDone=o.status==='completed'||o.status==='delivered';
+        const isActive=o.status==='in_progress'||o.status==='processing';
+        const badgeCls=isDone?'bg-emerald-50 text-emerald-700':(isActive?'bg-blue-50 text-blue-700':'bg-amber-50 text-amber-700');
+        const badgeTxt=isDone?'✓ مكتمل':(isActive?'⚙️ قيد التنفيذ':'⏳ قيد الانتظار');
+        return `
+        <div onclick="showOrderDetails('${o.id}')" class="p-3 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer hover:opacity-90 transition-all" style="background:var(--bg-card);border-color:var(--border)">
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-xs truncate" style="color:var(--text-main)">${o.title}</p>
+            <p class="text-[11px] mt-0.5" style="color:var(--text-muted)">${o.date||''} • ${(Number(o.price)||0).toLocaleString()} ${CURRENCY}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${badgeCls}">${badgeTxt}</span>
+        </div>
+        `;
+      }).join('')}
+    </div>
+  </div>
+  `;
+}
+
 // ===================== HOME (COMPACT SERVICE CARDS + IMAGE UPLOAD + EXTERNAL TOOLS) =====================
 function renderHome(container){
 const avatarHtml=currentUser?.avatar
@@ -71,6 +103,7 @@ ${avatarHtml}
 </button>
 </div>
 
+${renderHomeRecentOrders()}
 <div class="grid grid-cols-3 gap-3 mb-6 fade-in" style="animation-delay:0.1s">
 <div class="rounded-2xl p-4 border text-center shadow-sm" style="background:var(--bg-card);border-color:var(--border);">
 <div class="w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2" style="background:rgba(59,130,246,0.1)">
