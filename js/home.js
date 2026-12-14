@@ -150,7 +150,7 @@ ${s.image?`
 <h4 class="font-bold text-xs leading-snug mb-1 line-clamp-2" style="color:var(--text-main)">${s.title}</h4>
 </div>
 <div class="w-full">
-<p class="text-[10px] font-bold ${s.textColor} truncate">${s.price}</p>
+<p class="text-[10px] font-bold ${s.textColor} truncate">${(s.isStore||s.id==='electronics_store')?(s.price==='مجاني'?'🛍️ اطلب قطعك الآن':s.price):s.price}</p>
 ${(isAdmin && (typeof adminViewMode === 'undefined' || adminViewMode !== 'user'))?`
 <button type="button" onclick="event.stopPropagation(); triggerServiceImageUpload('${s.id}')" class="mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-bold border transition-all hover:opacity-80" style="background:rgba(30,58,95,0.08);border-color:var(--border);color:var(--primary)">
 📷 رفع صورة
@@ -485,7 +485,7 @@ function renderElectronicsStore(){
         ${filtered.map(p => {
           const inCart = storeCart.find(i => i.id === p.id);
           return `
-          <div class="rounded-2xl border p-3 flex flex-col justify-between shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
+          <div class="store-product-card rounded-2xl border p-3 flex flex-col justify-between shadow-sm" style="background:var(--bg-card);border-color:var(--border)">
             <div>
               <div class="w-full h-24 rounded-xl overflow-hidden mb-2.5 flex items-center justify-center relative" style="background:rgba(16,185,129,0.08)">
                 <img src="${p.image||'no.jpg'}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
@@ -673,3 +673,26 @@ async function submitStoreOrder(){
     showToast('⚠️ تعذر إرسال الطلب، تحقق من الاتصال');
   }
 }
+
+
+// ===================== CARD HOVER / TOUCH ZOOM + SCROLL RESET =====================
+(function initCardZoomOnScroll(){
+  if(window._tlCardZoomInit)return;
+  window._tlCardZoomInit=true;
+  const clearAll=()=>document.querySelectorAll('.card-zoomed').forEach(el=>el.classList.remove('card-zoomed'));
+  document.addEventListener('pointerover',(e)=>{
+    const card=e.target.closest('.service-card, .store-product-card');
+    clearAll();
+    if(card)card.classList.add('card-zoomed');
+  },{passive:true});
+  document.addEventListener('pointerout',(e)=>{
+    const card=e.target.closest('.service-card, .store-product-card');
+    if(card && !card.contains(e.relatedTarget))card.classList.remove('card-zoomed');
+  },{passive:true});
+  document.addEventListener('touchstart',(e)=>{
+    const card=e.target.closest('.service-card, .store-product-card');
+    clearAll();
+    if(card)card.classList.add('card-zoomed');
+  },{passive:true});
+  window.addEventListener('scroll', clearAll, {passive:true, capture:true});
+})();
