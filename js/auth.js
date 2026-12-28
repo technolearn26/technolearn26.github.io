@@ -1,4 +1,4 @@
-// ===================== AUTH WITH FIREBASE + REAL-TIME LISTENERS =====================
+// ===================== AUTH WITH FIREBASE + FAST LOADING + INSTALL GUIDE =====================
 const ADMIN_EMAILS = ['admin@techno.com', 'admin2@techno.com'];
 const ADMIN_EMAIL = ADMIN_EMAILS[0];
 
@@ -21,6 +21,52 @@ function stopAllRealtimeListeners() {
   if (typeof unsubscribeUserChat === 'function' && unsubscribeUserChat) { unsubscribeUserChat(); unsubscribeUserChat = null; }
   if (typeof unsubscribeAdminChatsList === 'function' && unsubscribeAdminChatsList) { unsubscribeAdminChatsList(); unsubscribeAdminChatsList = null; }
   if (typeof unsubscribeAdminChatModal === 'function' && unsubscribeAdminChatModal) { unsubscribeAdminChatModal(); unsubscribeAdminChatModal = null; }
+}
+
+function hideAllAuthScreens() {
+  const splash = document.getElementById('splashScreen');
+  if (splash) splash.style.display = 'none';
+  document.getElementById('authScreen')?.classList.add('hidden');
+  document.getElementById('installGuideScreen')?.classList.add('hidden');
+  document.getElementById('registerScreen')?.classList.add('hidden');
+  document.getElementById('otpScreen')?.classList.add('hidden');
+}
+
+function switchInstallTab(type) {
+  const tabAndroid = document.getElementById('tabAndroid');
+  const tabIos = document.getElementById('tabIos');
+  const androidSteps = document.getElementById('installAndroidSteps');
+  const iosSteps = document.getElementById('installIosSteps');
+  if (!tabAndroid || !tabIos || !androidSteps || !iosSteps) return;
+
+  if (type === 'ios') {
+    tabIos.className = 'py-2 rounded-lg text-xs font-bold transition-all bg-amber-500 text-white shadow';
+    tabAndroid.className = 'py-2 rounded-lg text-xs font-bold transition-all text-white/70 hover:text-white';
+    iosSteps.classList.remove('hidden');
+    androidSteps.classList.add('hidden');
+  } else {
+    tabAndroid.className = 'py-2 rounded-lg text-xs font-bold transition-all bg-amber-500 text-white shadow';
+    tabIos.className = 'py-2 rounded-lg text-xs font-bold transition-all text-white/70 hover:text-white';
+    androidSteps.classList.remove('hidden');
+    iosSteps.classList.add('hidden');
+  }
+}
+
+function showInstallGuide(fromButton = false) {
+  if (typeof applyAppLogos === 'function') applyAppLogos();
+  hideAllAuthScreens();
+  const screen = document.getElementById('installGuideScreen');
+  if (!screen) {
+    showRegister();
+    return;
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  switchInstallTab(isIOS ? 'ios' : 'android');
+  const continueBtn = document.getElementById('continueToRegisterBtn');
+  if (continueBtn) {
+    continueBtn.textContent = fromButton ? 'الانتقال إلى إنشاء الحساب ←' : 'متابعة إلى إنشاء الحساب ←';
+  }
+  screen.classList.remove('hidden');
 }
 
 function togglePassword(inputId, btn) {
@@ -155,7 +201,6 @@ function startAdminRealtimeListeners() {
   });
 }
 
-
 function ensureAdminModeToggleBtn() {
   const existing = document.getElementById('adminViewToggleBtn');
   if (!isAdmin) {
@@ -225,35 +270,41 @@ async function switchToAdminView() {
   if (!isAdmin) return;
   adminViewMode = 'admin';
   document.getElementById('bottomNav').classList.add('hidden');
-  await loadAdminData();
   loadSavedTheme();
   if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
-    renderAdminDashboard();
-  startAdminRealtimeListeners();
+  renderAdminDashboard();
   ensureAdminModeToggleBtn();
   if (typeof applyAppLogos === 'function') applyAppLogos();
+  // جلب البيانات في الخلفية بدون تجميد الواجهة
+  loadAdminData().then(() => {
+    startAdminRealtimeListeners();
+    if (typeof renderAdminOrders === 'function') {
+      renderAdminOrders(document.getElementById('adminOrderFilter')?.value || 'all');
+    }
+  });
   showToast('🛡️ تم الرجوع إلى لوحة الإدارة');
 }
 
+// تحسين جوهري: جلب الإعدادات والطلبات والمشتركين بالتوازي (Promise.allSettled)
 async function loadAdminData() {
-  try {
-    await loadAppSettings();
-  } catch (err) {
-    console.error('Error loading settings:', err);
-  }
-  try {
-    const ordersSnap = await fbDb.collection('orders').get();
-    orders = ordersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+  const results = await Promise.allSettled([
+    typeof loadAppSettings === 'function' ? loadAppSettings() : Promise.resolve(),
+    fbDb.collection('orders').get(),
+    fbDb.collection('users').get()
+  ]);
+
+  if (results[1].status === 'fulfilled') {
+    orders = results[1].value.docs.map(d => ({ ...d.data(), id: d.id }));
     orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  } catch (err) {
-    console.error('Error loading orders:', err);
+  } else {
+    console.error('Error loading orders:', results[1].reason);
   }
-  try {
-    const usersSnap = await fbDb.collection('users').get();
-    subscribers = usersSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-  } catch (err) {
-    console.error('Error loading subscribers:', err);
-    if (err.code === 'permission-denied') {
+
+  if (results[2].status === 'fulfilled') {
+    subscribers = results[2].value.docs.map(d => ({ ...d.data(), id: d.id }));
+  } else {
+    console.error('Error loading subscribers:', results[2].reason);
+    if (results[2].reason?.code === 'permission-denied') {
       showToast('⚠️ تعذر جلب المشتركين: أضف بريد الأدمن الثاني في قواعد Firestore Rules');
     }
   }
@@ -274,13 +325,14 @@ function showWelcomePopup(msg) {
   `;
 }
 
+// تحسين جوهري: فتح الواجهة فوراً ثم جلب الإعدادات والترحيب في الخلفية
 async function enterUserApp(user, data = {}) {
   if (data.status === 'inactive') {
     showToast('🚫 تم تعليق حسابك، تواصل مع الإدارة');
     await fbAuth.signOut();
     return;
   }
-  await loadAppSettings();
+
   currentUser = {
     uid: user.uid,
     name: data.name || user.displayName || 'مستخدم',
@@ -291,32 +343,37 @@ async function enterUserApp(user, data = {}) {
   };
   liveNotifications = [];
   unreadChatCount = 0;
-  startUserRealtimeListeners(user.uid);
 
-  document.getElementById('splashScreen').style.display = 'none';
-  document.getElementById('authScreen').classList.add('hidden');
-  document.getElementById('registerScreen').classList.add('hidden');
-  document.getElementById('otpScreen').classList.add('hidden');
+  // إظهار الواجهة فوراً بدون انتظار Firestore
+  hideAllAuthScreens();
   document.getElementById('mainApp').classList.remove('hidden');
   document.getElementById('bottomNav').classList.remove('hidden');
   loadSavedTheme();
   navigateTo('home');
-
-  if (!welcomeShownThisLoad) {
-    const activeMsg = (Array.isArray(welcomeMessages) && (welcomeMessages.find(m => m.active) || welcomeMessages[0])) || null;
-    if (activeMsg) {
-      welcomeShownThisLoad = true;
-      setTimeout(() => showWelcomePopup(activeMsg), 600);
-    }
-  }
+  startUserRealtimeListeners(user.uid);
   if (typeof applyAppLogos === 'function') applyAppLogos();
   if (typeof ensureAdminModeToggleBtn === 'function') ensureAdminModeToggleBtn();
+
+  // تحميل الإعدادات والرسالة الترحيبية في الخلفية
+  if (typeof loadAppSettings === 'function') {
+    loadAppSettings().then(() => {
+      if (!welcomeShownThisLoad) {
+        const activeMsg = (Array.isArray(welcomeMessages) && (welcomeMessages.find(m => m.active) || welcomeMessages[0])) || null;
+        if (activeMsg) {
+          welcomeShownThisLoad = true;
+          setTimeout(() => showWelcomePopup(activeMsg), 350);
+        }
+      }
+      if (currentScreen === 'home') {
+        const content = document.getElementById('appContent');
+        if (content) renderHome(content);
+      }
+    }).catch(() => {});
+  }
 }
 
 function showEmailVerificationScreen(email) {
-  document.getElementById('splashScreen').style.display = 'none';
-  document.getElementById('authScreen').classList.add('hidden');
-  document.getElementById('registerScreen').classList.add('hidden');
+  hideAllAuthScreens();
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
 
@@ -387,49 +444,64 @@ async function resendVerificationEmail() {
   }
 }
 
-fbAuth.onAuthStateChanged(async (user) => {
-  if (!user) {
-    stopAllRealtimeListeners();
-    document.getElementById('splashScreen').style.display = 'none';
-    document.getElementById('authScreen').classList.remove('hidden');
+// تشغيل مستمع الدخول بعد تهيئة Firebase بأمان
+function initAuthListener() {
+  if (typeof fbAuth === 'undefined' || !fbAuth) {
+    setTimeout(initAuthListener, 50);
     return;
   }
 
-  if (user.email && isAdminEmail(user.email)) {
-    isAdmin = true;
-    await loadAdminData();
-    document.getElementById('splashScreen').style.display = 'none';
-    document.getElementById('authScreen').classList.add('hidden');
-    document.getElementById('registerScreen').classList.add('hidden');
-    document.getElementById('otpScreen').classList.add('hidden');
-    document.getElementById('mainApp').classList.remove('hidden');
-    document.getElementById('bottomNav').classList.add('hidden');
-    loadSavedTheme();
-    adminViewMode = 'admin';
-    if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
-    renderAdminDashboard();
-    startAdminRealtimeListeners();
-    ensureAdminModeToggleBtn();
-    if (typeof applyAppLogos === 'function') applyAppLogos();
-    return;
-  }
+  fbAuth.onAuthStateChanged(async (user) => {
+    if (!user) {
+      stopAllRealtimeListeners();
+      hideAllAuthScreens();
+      document.getElementById('authScreen')?.classList.remove('hidden');
+      return;
+    }
 
-  isAdmin = false;
-  let data = {};
-  try {
-    const doc = await fbDb.collection('users').doc(user.uid).get();
-    if (doc.exists) data = doc.data();
-  } catch (err) {
-    console.error('Firestore read error:', err);
-  }
+    // دخول الأدمن: فتح لوحة الإدارة فوراً ثم جلب البيانات بالخلفية
+    if (user.email && isAdminEmail(user.email)) {
+      isAdmin = true;
+      adminViewMode = 'admin';
+      hideAllAuthScreens();
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
+      loadSavedTheme();
+      if (typeof wrapAdminDashboardRenderer === 'function') wrapAdminDashboardRenderer();
+      renderAdminDashboard();
+      ensureAdminModeToggleBtn();
+      if (typeof applyAppLogos === 'function') applyAppLogos();
 
-  if (!user.emailVerified && data.manualVerified !== true) {
-    showEmailVerificationScreen(user.email);
-    return;
-  }
+      // جلب بيانات الأدمن بالخلفية بدون تعطيل الواجهة
+      loadAdminData().then(() => {
+        startAdminRealtimeListeners();
+        if (typeof renderAdminOrders === 'function') {
+          renderAdminOrders(document.getElementById('adminOrderFilter')?.value || 'all');
+        }
+      });
+      return;
+    }
 
-  await enterUserApp(user, data);
-});
+    // دخول المستخدم
+    isAdmin = false;
+    let data = {};
+    try {
+      const doc = await fbDb.collection('users').doc(user.uid).get();
+      if (doc.exists) data = doc.data();
+    } catch (err) {
+      console.error('Firestore read error:', err);
+    }
+
+    if (!user.emailVerified && data.manualVerified !== true) {
+      showEmailVerificationScreen(user.email);
+      return;
+    }
+
+    await enterUserApp(user, data);
+  });
+}
+
+window.addEventListener('DOMContentLoaded', initAuthListener);
 
 async function login() {
   const email = document.getElementById('authPhone').value.trim();
@@ -438,26 +510,29 @@ async function login() {
     showToast('⚠️ الرجاء إدخال البريد الإلكتروني وكلمة المرور');
     return;
   }
+  const btn = document.getElementById('loginBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري الدخول...'; }
   try {
-    showToast('🔄 جاري تسجيل الدخول...');
     await fbAuth.signInWithEmailAndPassword(email, password);
     if (isAdminEmail(email)) {
       showToast('✅ تم تسجيل الدخول كمسؤول');
     }
   } catch (err) {
     showToast('⚠️ البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   }
 }
 
 function showRegister() {
   if (typeof applyAppLogos === 'function') applyAppLogos();
-  document.getElementById('authScreen').classList.add('hidden');
+  hideAllAuthScreens();
   document.getElementById('registerScreen').classList.remove('hidden');
 }
 
 function showLogin() {
   if (typeof applyAppLogos === 'function') applyAppLogos();
-  document.getElementById('registerScreen').classList.add('hidden');
+  hideAllAuthScreens();
   document.getElementById('authScreen').classList.remove('hidden');
 }
 
@@ -550,8 +625,7 @@ async function logout() {
   unreadChatCount = 0;
   document.getElementById('mainApp').classList.add('hidden');
   document.getElementById('bottomNav').classList.add('hidden');
-  document.getElementById('otpScreen').classList.add('hidden');
-  document.getElementById('registerScreen').classList.add('hidden');
+  hideAllAuthScreens();
   document.getElementById('authScreen').classList.remove('hidden');
   stopAdCarousel();
   if (typeof applyAppLogos === 'function') applyAppLogos();
