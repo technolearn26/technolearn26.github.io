@@ -10,22 +10,48 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="no.jpg">
 <title>TECHNOLEARN - منصة البحوث والمشاريع</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="css/style.css">
 <base target="_blank">
+<style>
+  /* لضمان ظهور الخلفية فوراً قبل اكتمال تحميل Tailwind */
+  body { background-color: #1e3a5f; font-family: 'Tajawal', sans-serif; }
+  .hidden { display: none !important; }
+  .quick-loader {
+    width: 36px; height: 36px;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #fbbf24;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
 </head>
 <body class="min-h-screen" data-theme="calm-blue">
 
-<!-- SPLASH SCREEN (DISABLED) -->
-<div id="splashScreen" class="hidden" style="display:none;"></div>
+<!-- SPLASH SCREEN (شاشة تحميل خفيفة وسريعة جداً أثناء التحقق من الجلسة فقط) -->
+<div id="splashScreen" class="fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-[80] flex flex-col items-center justify-center p-4">
+  <div class="mb-4">
+    <svg class="w-16 h-16 text-amber-400" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="logoGradSplash" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#fbbf24"/><stop offset="100%" style="stop-color:#f59e0b"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
+      <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="currentColor"/>
+      <path d="M125 65 L125 125 L145 125 L145 145 L105 145 L105 65 Z" fill="url(#logoGradSplash)"/>
+    </svg>
+  </div>
+  <h2 class="text-xl font-black text-white mb-4">TECHNOLEARN</h2>
+  <div class="quick-loader"></div>
+</div>
 
 <!-- AUTH SCREEN -->
 <div id="authScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
 <div class="w-full max-w-sm">
 <div class="text-center mb-6">
 <div class="logo-container mb-4">
-<svg class="w-16 h-16 text-amber-400" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg class="w-16 h-16 text-amber-400 mx-auto" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="logoGrad2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#fbbf24"/><stop offset="100%" style="stop-color:#f59e0b"/></linearGradient></defs>
   <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
   <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="currentColor"/>
@@ -54,10 +80,10 @@
 <button type="button" onclick="forgotPassword()" class="text-amber-300 hover:text-amber-200 text-xs font-medium">نسيت كلمة المرور؟</button>
 </div>
 </div>
-<button onclick="login()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98]">تسجيل الدخول</button>
+<button id="loginBtn" onclick="login()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98]">تسجيل الدخول</button>
 </div>
 <div class="mt-5 text-center">
-<p class="text-white/60 text-sm">ليس لديك حساب؟ <button onclick="showRegister()" class="text-amber-300 hover:text-amber-200 font-bold">سجل الآن</button></p>
+<p class="text-white/60 text-sm">ليس لديك حساب؟ <button onclick="showInstallGuide()" class="text-amber-300 hover:text-amber-200 font-bold">سجل الآن</button></p>
 </div>
 </div>
 
@@ -80,7 +106,7 @@
 <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.06 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
 </a>
 </div>
-<button id="installAppBtn" onclick="installApp()" class="px-4 py-2 bg-white/15 hover:bg-white/25 backdrop-blur text-white text-xs font-bold rounded-full border border-white/20 flex items-center gap-1.5 transition-all">
+<button id="installAppBtn" onclick="showInstallGuide(true)" class="px-4 py-2 bg-white/15 hover:bg-white/25 backdrop-blur text-white text-xs font-bold rounded-full border border-white/20 flex items-center gap-1.5 transition-all">
 <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
 <span>تثبيت التطبيق على الهاتف</span>
 </button>
@@ -88,12 +114,80 @@
 </div>
 </div>
 
+<!-- INSTALL GUIDE SCREEN (صفحة تعليمات تثبيت التطبيق قبل التسجيل) -->
+<div id="installGuideScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div class="w-full max-w-sm py-6">
+    <div class="text-center mb-5">
+      <div class="w-16 h-16 bg-white/15 backdrop-blur rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20 shadow-lg">
+        <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h2 class="text-xl font-black text-white mb-1">ثبّت التطبيق على هاتفك أولاً</h2>
+      <p class="text-blue-200/80 text-xs">لتجربة أسرع ووصول مباشر من الشاشة الرئيسية بدون متصفح</p>
+    </div>
+
+    <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-5 border border-white/15 shadow-2xl space-y-4">
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-2 bg-black/20 p-1 rounded-xl">
+        <button type="button" id="tabAndroid" onclick="switchInstallTab('android')" class="py-2 rounded-lg text-xs font-bold transition-all bg-amber-500 text-white shadow">🤖 أندرويد (Chrome)</button>
+        <button type="button" id="tabIos" onclick="switchInstallTab('ios')" class="py-2 rounded-lg text-xs font-bold transition-all text-white/70 hover:text-white">🍎 آيفون (Safari)</button>
+      </div>
+
+      <!-- Android Instructions -->
+      <div id="installAndroidSteps" class="space-y-2.5 text-white/90 text-xs leading-relaxed">
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">1</span>
+          <span>افتح الموقع باستخدام متصفح <strong>Google Chrome</strong>.</span>
+        </div>
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">2</span>
+          <span>اضغط على أيقونة القائمة <strong>(⋮)</strong> أعلى المتصفح.</span>
+        </div>
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">3</span>
+          <span>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.</span>
+        </div>
+        <button type="button" onclick="installApp()" class="w-full mt-1 bg-white/15 hover:bg-white/25 text-amber-300 py-2.5 rounded-xl font-bold text-xs border border-amber-400/30 transition-all">
+          ⚡ تثبيت مباشر (إذا كان متاحاً)
+        </button>
+      </div>
+
+      <!-- iOS Instructions -->
+      <div id="installIosSteps" class="hidden space-y-2.5 text-white/90 text-xs leading-relaxed">
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">1</span>
+          <span>تأكد من فتح الموقع في متصفح <strong>Safari</strong>.</span>
+        </div>
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">2</span>
+          <span>اضغط على زر <strong>المشاركة (Share)</strong> أسفل الشاشة (المربع بسهم للأعلى).</span>
+        </div>
+        <div class="flex items-start gap-2.5 bg-white/5 p-2.5 rounded-xl border border-white/10">
+          <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center shrink-0">3</span>
+          <span>مرر للأسفل واختر <strong>«إضافة إلى الصفحة الرئيسية»</strong> ثم اضغط <strong>إضافة</strong>.</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="pt-2 space-y-2 border-t border-white/10">
+        <button id="continueToRegisterBtn" onclick="showRegister()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-[0.98]">
+          متابعة إلى إنشاء الحساب ←
+        </button>
+        <button onclick="showLogin()" class="w-full bg-transparent hover:bg-white/10 text-white/70 hover:text-white py-2.5 rounded-xl font-medium text-xs transition-all">
+          العودة لتسجيل الدخول
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- REGISTER SCREEN -->
 <div id="registerScreen" class="hidden fixed inset-0 bg-gradient-to-br from-[#1e3a5f] via-[#2c5282] to-[#1e40af] z-50 flex items-center justify-center p-4 overflow-y-auto">
 <div class="w-full max-w-sm py-8">
 <div class="text-center mb-6">
 <div class="logo-container mb-4">
-<svg class="w-12 h-12 text-amber-400" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg class="w-12 h-12 text-amber-400 mx-auto" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="logoGrad3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#fbbf24"/><stop offset="100%" style="stop-color:#f59e0b"/></linearGradient></defs>
   <circle cx="100" cy="100" r="90" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
   <path d="M55 65 L55 85 L75 85 L75 145 L95 145 L95 85 L115 85 L115 65 Z" fill="currentColor"/>
@@ -137,8 +231,9 @@
 </div>
 <button onclick="register()" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl active:scale-[0.98] mt-2">إنشاء الحساب</button>
 </div>
-<div class="mt-4 text-center">
-<button onclick="showLogin()" class="text-amber-300 hover:text-amber-200 text-sm font-medium">← لدي حساب بالفعل</button>
+<div class="mt-4 text-center flex items-center justify-between text-xs">
+<button onclick="showLogin()" class="text-amber-300 hover:text-amber-200 font-medium">← لدي حساب بالفعل</button>
+<button onclick="showInstallGuide(true)" class="text-white/70 hover:text-white">📲 طريقة التثبيت</button>
 </div>
 </div>
 </div>
@@ -263,9 +358,11 @@ async function installApp() {
   }
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   if (isIOS) {
-    showToast('📲 اضغط زر المشاركة (Share) ثم اختر «إضافة إلى الشاشة الرئيسية»');
+    switchInstallTab('ios');
+    showToast('📲 اتبع خطوات آيفون بالأسفل لتثبيت التطبيق');
   } else {
-    showToast('📲 من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»');
+    switchInstallTab('android');
+    showToast('📲 من قائمة المتصفح (⋮) اختر «تثبيت التطبيق»');
   }
 }
 
@@ -276,40 +373,44 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- ===== Firebase SDK ===== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-const firebaseConfig = {
-  apiKey: "AIzaSyDQM7lLXutFaG-DlUfzJadkVOjUME0AD88",
-  authDomain: "technolearn-app.firebaseapp.com",
-  projectId: "technolearn-app",
-  storageBucket: "technolearn-app.firebasestorage.app",
-  messagingSenderId: "611333587391",
-  appId: "1:611333587391:web:c5d360f748113a3bd7e10a",
-  measurementId: "G-42M8PH0VQY"
-};
-firebase.initializeApp(firebaseConfig);
-const fbAuth = firebase.auth();
-const fbDb = firebase.firestore();
+<!-- ===== Firebase SDK (مع defer لعدم حجز الرسم) ===== -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer>
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof firebase !== 'undefined' && !firebase.apps.length) {
+    const firebaseConfig = {
+      apiKey: "AIzaSyDQM7lLXutFaG-DlUfzJadkVOjUME0AD88",
+      authDomain: "technolearn-app.firebaseapp.com",
+      projectId: "technolearn-app",
+      storageBucket: "technolearn-app.firebasestorage.app",
+      messagingSenderId: "611333587391",
+      appId: "1:611333587391:web:c5d360f748113a3bd7e10a",
+      measurementId: "G-42M8PH0VQY"
+    };
+    firebase.initializeApp(firebaseConfig);
+    window.fbAuth = firebase.auth();
+    window.fbDb = firebase.firestore();
+  }
+});
 </script>
 
-<!-- ===== ملفات الجافاسكربت: الترتيب مهم لأنها تتشارك نفس الـ global scope ===== -->
-<script src="js/data.js"></script>
-<script src="js/theme.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/navigation.js"></script>
-<script src="js/home.js"></script>
-<script src="js/orders.js"></script>
-<script src="js/chat.js"></script>
-<script src="js/profile.js"></script>
-<script src="js/admin-login.js"></script>
-<script src="js/admin-dashboard.js"></script>
-<script src="js/admin-subscribers.js"></script>
-<script src="js/admin-welcome-messages.js"></script>
-<script src="js/admin-services.js"></script>
-<script src="js/admin-orders.js"></script>
+<!-- ===== ملفات الجافاسكربت ===== -->
+<script defer src="js/data.js"></script>
+<script defer src="js/theme.js"></script>
+<script defer src="js/utils.js"></script>
+<script defer src="js/auth.js"></script>
+<script defer src="js/navigation.js"></script>
+<script defer src="js/home.js"></script>
+<script defer src="js/orders.js"></script>
+<script defer src="js/chat.js"></script>
+<script defer src="js/profile.js"></script>
+<script defer src="js/admin-login.js"></script>
+<script defer src="js/admin-dashboard.js"></script>
+<script defer src="js/admin-subscribers.js"></script>
+<script defer src="js/admin-welcome-messages.js"></script>
+<script defer src="js/admin-services.js"></script>
+<script defer src="js/admin-orders.js"></script>
 </body>
 </html>
