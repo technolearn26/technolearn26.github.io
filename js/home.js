@@ -66,18 +66,18 @@ ${activeBanners.map((_,i)=>`<div class="ad-carousel-dot ${i===0?'active':''}" on
 const technoHtml=(technoEnabled && technoPages && technoPages.length>0)?`
 <div class="mb-6 fade-in" style="animation-delay:0.35s">
 <div class="flex items-center justify-between mb-1">
-<h3 class="text-base font-bold flex items-center gap-2" style="color:var(--text-main)">
+<h3 class="text-base font-extrabold flex items-center gap-2" style="color:#ffffff">
 <span class="w-1.5 h-1.5 rounded-full" style="background:var(--accent)"></span>خدمات Techno
 </h3>
 </div>
-<p class="text-xs mb-3" style="color:var(--text-muted)">صفحات خدمية (اسحب للتمرير)</p>
+<p class="text-xs mb-3" style="color:rgba(255,255,255,0.85)">صفحات خدمية (اسحب للتمرير)</p>
 <div class="flex items-start gap-4 overflow-x-auto pb-2" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;">
 ${technoPages.map(p=>`
 <a href="${p.url||'#'}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 flex flex-col items-center w-20 group text-center">
 <div class="w-16 h-16 rounded-full p-0.5 shadow-md transition-transform group-hover:scale-105" style="background:linear-gradient(135deg,var(--primary),var(--accent));">
 <img src="${p.image||'no.jpg'}" alt="${p.title}" class="w-full h-full rounded-full object-cover bg-white">
 </div>
-<span class="text-[11px] font-bold mt-2 line-clamp-2 leading-tight" style="color:var(--text-main)">${p.title}</span>
+<span class="text-[11px] font-bold mt-2 line-clamp-2 leading-tight" style="color:#ffffff">${p.title}</span>
 </a>
 `).join('')}
 </div>
